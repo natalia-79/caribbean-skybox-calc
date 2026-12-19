@@ -1,0 +1,6 @@
+dist
+node_modules
+coverage
+package-lock.json
+src/data/tt-skybox-data.json
+public/tt-skybox-data.json
