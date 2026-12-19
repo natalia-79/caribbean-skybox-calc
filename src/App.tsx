@@ -5,8 +5,9 @@ import { Directory } from './components/Directory'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { ResultsList } from './components/ResultsList'
+import { compareViaApi, type EngineSource } from './engine/api'
 import { compareCouriers } from './engine/calculator'
-import type { CalculatorInputs } from './engine/types'
+import type { CalculatorInputs, ComparisonResult } from './engine/types'
 import { inputsFromSearch, searchFromInputs, shareUrl } from './engine/urlState'
 import './App.css'
 
@@ -18,7 +19,23 @@ export default function App() {
   )
   const [section, setSection] = useState<Section>('calculator')
   const [copied, setCopied] = useState(false)
-  const result = useMemo(() => compareCouriers(inputs), [inputs])
+  const browserResult = useMemo(() => compareCouriers(inputs), [inputs])
+  const [apiResult, setApiResult] = useState<ComparisonResult | null>(null)
+  const result = apiResult ?? browserResult
+  const engineSource: EngineSource = apiResult ? 'rate-engine' : 'browser'
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      compareViaApi(inputs, controller.signal).then((remote) => {
+        if (!controller.signal.aborted) setApiResult(remote)
+      })
+    }, 150)
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
+  }, [inputs])
   const winner = result.ranked.find((quote) => !quote.incomplete) ?? result.ranked[0]
 
   useEffect(() => {
@@ -64,6 +81,12 @@ export default function App() {
           />
           <ResultsList result={result} />
         </section>
+
+        <p className="engine-source wrap" data-engine={engineSource}>
+          {engineSource === 'rate-engine'
+            ? 'Quotes calculated by the LandedTT rate engine API.'
+            : 'Quotes calculated in your browser.'}
+        </p>
 
         <Directory />
         <CompareTable />

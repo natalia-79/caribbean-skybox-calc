@@ -1,8 +1,79 @@
+name: landedtt
+
 services:
   web:
     build:
       context: .
       dockerfile: Dockerfile
+    image: landedtt-web:local
     ports:
-      - '8080:80'
+      - '${WEB_PORT:-8080}:8080'
+    environment:
+      RATE_ENGINE_UPSTREAM: rate-engine:8081
+    depends_on:
+      rate-engine:
+        condition: service_healthy
+    networks: [landedtt]
     restart: unless-stopped
+
+  rate-engine:
+    build:
+      context: .
+      dockerfile: services/rate-engine/Dockerfile
+    image: landedtt-rate-engine:local
+    ports:
+      - '${RATE_ENGINE_PORT:-8081}:8081'
+    environment:
+      PORT: '8081'
+      CORS_ALLOWED_ORIGINS: '${CORS_ALLOWED_ORIGINS:-*}'
+      APP_VERSION: '${APP_VERSION:-local}'
+      DATABASE_URL: 'postgres://${POSTGRES_USER:-landedtt}:${POSTGRES_PASSWORD:-landedtt}@postgres:5432/${POSTGRES_DB:-landedtt}?sslmode=disable'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    networks: [landedtt]
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: '${POSTGRES_USER:-landedtt}'
+      POSTGRES_PASSWORD: '${POSTGRES_PASSWORD:-landedtt}'
+      POSTGRES_DB: '${POSTGRES_DB:-landedtt}'
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-landedtt} -d ${POSTGRES_DB:-landedtt}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [landedtt]
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    profiles: [monitoring]
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.retention.time=7d'
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - '${PROMETHEUS_PORT:-9090}:9090'
+    depends_on:
+      rate-engine:
+        condition: service_healthy
+    networks: [landedtt]
+    restart: unless-stopped
+
+networks:
+  landedtt:
+    driver: bridge
+
+volumes:
+  postgres-data:
