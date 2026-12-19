@@ -4,3 +4,8 @@ dist
 .github
 coverage
 *.log
+deploy
+db
+docs
+**/*_test.go
+**/__pycache__

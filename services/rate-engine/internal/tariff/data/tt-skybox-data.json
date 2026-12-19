@@ -1,0 +1,1001 @@
+{
+  "dataset": "Trinidad & Tobago skybox / courier comparison and landed-cost calculator data",
+  "last_verified_date": "2026-12-19",
+  "couriers": [
+    {
+      "id": "jetpak",
+      "official_name": "Caribbean Airlines Jetpak",
+      "website_url": "https://jetpak.caribbean-airlines.com/",
+      "rates_page_url": "https://jetpak.caribbean-airlines.com/#/app/rates",
+      "signup_url": "https://jetpak.caribbean-airlines.com/#/app/signup",
+      "prealert_url": null,
+      "currency": "USD",
+      "rate_structure": {
+        "type": "per_lb_by_tier",
+        "tiers": [
+          {
+            "weight_lb": "1",
+            "rate_usd_per_lb": 5
+          },
+          {
+            "weight_lb": "2 - 5",
+            "rate_usd_per_lb": 4.3
+          },
+          {
+            "weight_lb": "6+",
+            "rate_usd_per_lb": 3.7
+          }
+        ],
+        "examples_usd": {
+          "1lb": 5,
+          "3lb": 12.9,
+          "5lb": 21.5,
+          "10lb": 37
+        },
+        "rounding": "Fractional weights rounded up to the nearest pound",
+        "volumetric_weight": "Weight-based, not volume-based"
+      },
+      "extra_fees": {
+        "fuel_surcharge": null,
+        "handling_fee": "Included: 'All-inclusive pricing - Covers Freight, Handling and Service Fee'",
+        "insurance": null,
+        "brokerage": null,
+        "sed_fee": "USD 35.00 for items valued over USD 2,500",
+        "membership_fee": "Free membership",
+        "hazmat": "May incur an additional fee depending on nature and quantity",
+        "tobago_surcharge": null
+      },
+      "priority_service": {
+        "rate": "US$6 per pound",
+        "minimum_charge": "Packages between 1-9 lbs incur a minimum charge of US$60",
+        "airway_bill_fee": "US$5 per shipment",
+        "sed_fee": "US$35 (items valued over US$2,500)",
+        "transit": "Ships from Miami and ready for clearance within 1-3 business days",
+        "notes": "Self-clearance with Customs at CAL Piarco Bond; 'No Online Purchase Tax' listed as a Priority benefit; delivery not available to Priority customers"
+      },
+      "delivery": {
+        "home_delivery": "Free delivery and pick up options",
+        "pickup_locations": [
+          "Piarco Head Office",
+          "Parkade Port-of-Spain Office",
+          "Tobago Office"
+        ]
+      },
+      "transit_time": null,
+      "notes": [
+        "Earns Caribbean Miles (1 mile per US$1 freight)",
+        "Pay online or via app",
+        "Rates page is a JavaScript app; rates read from the official site's page bundle"
+      ],
+      "sources": [
+        "https://jetpak.caribbean-airlines.com/",
+        "https://jetpak.caribbean-airlines.com/#/app/rates",
+        "https://jetpak.caribbean-airlines.com/frontend/build_dist/main.8986822423d443119e5d.js"
+      ],
+      "date_verified": "2026-12-19"
+    },
+    {
+      "id": "csf",
+      "official_name": "CSF Couriers Limited (Customer Service First Couriers Limited)",
+      "website_url": "https://www.csfcouriers.com/",
+      "rates_page_url": "https://www.csfcouriers.com/rates/",
+      "signup_url": "https://www.csfcouriers.com/registration/",
+      "prealert_url": null,
+      "currency": "USD",
+      "rate_structure": {
+        "type": "total_price_table_then_per_lb",
+        "table_usd_total": {
+          "0.5": 4.68,
+          "1.0": 5.54,
+          "2.0": 9.65,
+          "3.0": 12.32,
+          "4.0": 15.27,
+          "5.0": 18.69
+        },
+        "per_lb_from_6lb": 3.5,
+        "note": "6.0 lbs and over: USD 3.50 per lb (example: 6.0 lbs = USD 21.00)"
+      },
+      "extra_fees": {
+        "fuel_surcharge": "17% of Air Freight Rate",
+        "insurance": "Standard Insurance 1% of declared value (charged per USD 100 or part thereof; minimum USD 1.00 if no supplier invoice); Additional Insurance 10% for TVs/monitors/displays over 19 inches",
+        "vat_on_handling": "TTD 0.63 = 12.5% on TTD 5.00 estimated value per package set by BIR",
+        "tobago_surcharge": "USD 2.00 per invoice, where applicable",
+        "membership_fee": "Free membership, no annual fees",
+        "brokerage": null
+      },
+      "delivery": {
+        "home_delivery": "'Free Delivery to you' stated in site header",
+        "pickup_locations": [
+          "Head Office & Central Pick-Up: Corner Ronald Street & Southern Main Road, Point Pleasant Park, Cunupia",
+          "Tobago Pick-Up Office: Unit 5 Milford Bay Plaza, Crown Point, Tobago"
+        ],
+        "miami_warehouse": "8606 NW 66th Street, Miami, Florida 33195"
+      },
+      "transit_time": "Shipped from skybox within 1-2 working days of arrival in Miami (off-peak); delivered within 1-2 working days after customs clearance; pickup available next working day after clearance",
+      "notes": [
+        "Shipments over 100 lb or volume >199 require a quotation",
+        "USD charges converted to TTD at daily commercial bank ROE"
+      ],
+      "sources": [
+        "https://www.csfcouriers.com/rates/",
+        "https://www.csfcouriers.com/faq/",
+        "https://www.csfcouriers.com/our_location/"
+      ],
+      "date_verified": "2026-12-19"
+    },
+    {
+      "id": "swiftbox",
+      "official_name": "Swiftbox T&T",
+      "website_url": "https://swiftboxtt.com/",
+      "rates_page_url": "https://swiftboxtt.com/rates",
+      "signup_url": "https://swiftboxtt.com/signup",
+      "prealert_url": null,
+      "currency": "USD",
+      "rate_structure": {
+        "type": "flat_per_lb",
+        "rate_usd_per_lb": 2.49,
+        "rounding": "Billed per pound, rounded up",
+        "volumetric_weight": "Actual weight only, never dimensional weight"
+      },
+      "extra_fees": {
+        "fuel_surcharge": "20% of freight total",
+        "insurance": "US$1 per US$100 declared value or part, minimum US$2 per package, cover capped at US$500",
+        "brokerage": "No brokerage fee",
+        "membership_fee": "No membership fee",
+        "tobago_delivery": "TT$30 per delivery (one fee per Consolidated Billing group up to 50 lb; higher fee over 50 lb)",
+        "tv_handling": "USD 30.00 inspection and bubble-wrap fee; TV insurance 5% of declared value up to US$500"
+      },
+      "sea_freight": "US$1.39/lb actual weight + US$3 brokerage per package + US$5 admin per package; 10 lb ocean minimum (without consolidation); no fuel surcharge",
+      "delivery": {
+        "home_delivery": "Door delivery in Trinidad included; no customer pickups",
+        "coverage": "Door-to-door everywhere in Trinidad and Tobago"
+      },
+      "transit_time": "Air freight 3-7 business days Miami to Trinidad after Miami departure; customs clearance 1-2 business days (with pre-alert); delivery after clearance 24-72 hours",
+      "notes": [
+        "Consolidated Billing (free): multiple packages billed on combined weight rounded up once",
+        "Examples on rates page use TT$6.80 per US$1"
+      ],
+      "sources": [
+        "https://swiftboxtt.com/rates",
+        "https://swiftboxtt.com/faq"
+      ],
+      "date_verified": "2026-12-19"
+    },
+    {
+      "id": "aeropost",
+      "official_name": "aeropost Trinidad",
+      "website_url": "https://aeropost.com/POS/en",
+      "rates_page_url": "https://aeropost.com/POS/en/rates",
+      "signup_url": "https://app.aeropost.com/signup",
+      "prealert_url": null,
+      "currency": "USD",
+      "rate_structure": {
+        "type": "total_price_table_then_additional_lb",
+        "table_usd_total": {
+          "1": 6.2,
+          "2": 10.9,
+          "3": 13.6,
+          "0.5": 5.65
+        },
+        "each_additional_lb_usd": 3.5,
+        "over_35lb_usd_per_lb": 3.15,
+        "volumetric_weight": "Calculated on actual weight, not volumetric"
+      },
+      "extra_fees": {
+        "fuel_surcharge": null,
+        "service_charge": "Pre-alerted packages: USD 2.99 + VAT per shipment; not pre-alerted: USD 4.99 + VAT per shipment",
+        "brokerage": "Commercial shipments requiring formal entry only: CIF USD 0.01-1,000: USD 22.50; 1,001-3,000: USD 42.50 (VAT included)",
+        "warranty_returns": "Optional warranty incl. free returns to Miami: up to USD 100 CIF: USD 1.99; 100.01-1,500: USD 1.50 per USD 100; over 1,500: 2.5% of declared value",
+        "membership_fee": "Free",
+        "local_delivery": "FREE (some exceptions apply); Smart Locker delivery free for aeropost packages"
+      },
+      "delivery": {
+        "home_delivery": "Home, work, local hub stores or smart parcel lockers",
+        "pickup_locations": null
+      },
+      "transit_time": null,
+      "notes": [
+        "Fees converted to local currency at exchange rate of the day",
+        "Calculator: https://aeropost.com/POS/en/calculator"
+      ],
+      "sources": [
+        "https://aeropost.com/POS/en/rates"
+      ],
+      "date_verified": "2026-12-19"
+    },
+    {
+      "id": "web_source",
+      "official_name": "Web Source",
+      "website_url": "https://shipwebsource.com/",
+      "rates_page_url": "https://shipwebsource.com/rates",
+      "signup_url": "https://shipwebsource.com/register",
+      "prealert_url": null,
+      "currency": "USD",
+      "rate_structure": {
+        "type": "total_price_table_then_per_lb",
+        "table_usd_total": {
+          "1": 4.97,
+          "2": 8.99,
+          "3": 10.96,
+          "4": 13.88,
+          "5": 16.75,
+          "6": 19.92,
+          "7": 22.94,
+          "8": 25.96,
+          "9": 29.88,
+          "10": 32.6,
+          "11": 35.85,
+          "12": 39,
+          "13": 42.25,
+          "14": 45.25,
+          "15": 48,
+          "0.5": 4.49
+        },
+        "above_15lb": "Charged first at the 15 lb rate, then $3.12 per additional lb up to 99 lb",
+        "above_99lb": "$3.00 per lb beyond 99 lbs",
+        "rounding": "Each lb or part thereof (1.2 lb billed as 2 lb)"
+      },
+      "extra_fees": {
+        "fuel_surcharge": "17% on all shipments",
+        "insurance": "$1.00 USD for every $100 USD of package value or part (e.g. $250 = $3.00); optional at signup; no invoice = max USD 100 insured",
+        "unknown_processing_fee": "USD 3 when a package arrives without the customer's WEB# account number",
+        "eei_fee": "USD 25 for items valued US$2,500 and above (US export documentation)",
+        "tv_handling": "US$30 double-inspection fee; TVs not covered by insurance; crating 50-inch+ TVs approx USD 450",
+        "hazmat_handling": "Some items e.g. perfumes may require additional handling starting at USD 5 per physical package",
+        "tobago_delivery": "Additional fee dependent on size and/or weight",
+        "membership_fee": null
+      },
+      "delivery": {
+        "home_delivery": "Delivery within Trinidad is free",
+        "pickup_locations": null
+      },
+      "transit_time": "Sent to POS within 48-72 hours of receipt at Miami facility (longer in peak Nov-Jan); local delivery generally 1-3 business days after local clearance",
+      "notes": [
+        "Rates page is a JavaScript app; rate table read from the official site's page bundle"
+      ],
+      "sources": [
+        "https://shipwebsource.com/rates",
+        "https://shipwebsource.com/faq"
+      ],
+      "date_verified": "2026-12-19"
+    },
+    {
+      "id": "tropical_express",
+      "official_name": "Tropical Express Couriers Ltd",
+      "website_url": "https://shiptropical.com/",
+      "rates_page_url": "https://shiptropical.com/about-us/rates",
+      "signup_url": "https://portal.shiptropical.com/signup",
+      "prealert_url": "https://shiptropical.com/how-it-works/pre-alert-tips",
+      "currency": "USD (rates); membership in TTD",
+      "rate_structure": {
+        "type": "per_lb_by_tier",
+        "tiers": [
+          {
+            "weight_lb": "0-5",
+            "rate_usd_per_lb": 3.25
+          },
+          {
+            "weight_lb": "6-25",
+            "rate_usd_per_lb": 2.95
+          },
+          {
+            "weight_lb": "Over 25",
+            "rate_usd_per_lb": 2.7
+          }
+        ],
+        "note": "SkyBox air freight, member rates"
+      },
+      "extra_fees": {
+        "fuel_surcharge": "19%",
+        "brokerage": "3% (all packages subject to a brokerage fee)",
+        "membership_fee": "Annual membership TTD 150.00 required for member rates",
+        "sed_fee": "USD 75.00 for Shipper's Export Declaration on shipments valued over USD 2,500",
+        "insurance": null
+      },
+      "sea_freight": "SeaBox USD 1.50/lb for 15 lb and over; documentation fee USD 10.00; bill of lading fee USD 10.00; brokerage 3%",
+      "hazmat": "USD 5.25/lb + 19% fuel + 3% brokerage + handling fee TTD 50 (0-5 lb) or TTD 75 (over 5 lb)",
+      "delivery": {
+        "home_delivery": null,
+        "pickup_locations": [
+          "75 Eastern Main Road, Arouca, Trinidad"
+        ]
+      },
+      "transit_time": null,
+      "notes": [
+        "SeaBox uses a different Miami address from SkyBox"
+      ],
+      "sources": [
+        "https://shiptropical.com/about-us/rates"
+      ],
+      "date_verified": "2026-12-19"
+    },
+    {
+      "id": "ezone",
+      "official_name": "eZone Trinidad (E Couriers Ltd.)",
+      "website_url": "https://getezone.com/locations/trinidad",
+      "rates_page_url": "https://getezone.com/locations/trinidad",
+      "signup_url": "https://getezone.com/signup",
+      "prealert_url": null,
+      "currency": "USD (shown as $, not explicitly labelled)",
+      "rate_structure": {
+        "type": "weight_range_table",
+        "unit_note": "Table columns are 'Range From (lbs)', 'Range To (lbs)', 'Rate'. The page does not say whether Rate is per lb or a total; the declining pattern suggests per lb, but confirm with eZone before using in a calculator.",
+        "table": [
+          {
+            "from_lb": 0,
+            "to_lb": 1,
+            "rate": 8.6
+          },
+          {
+            "from_lb": 2,
+            "to_lb": 2,
+            "rate": 5.3
+          },
+          {
+            "from_lb": 3,
+            "to_lb": 3,
+            "rate": 4.3
+          },
+          {
+            "from_lb": 4,
+            "to_lb": 10,
+            "rate": 3.65
+          },
+          {
+            "from_lb": 11,
+            "to_lb": 49,
+            "rate": 3.4
+          },
+          {
+            "from_lb": 50,
+            "to_lb": 99,
+            "rate": 2.9
+          },
+          {
+            "from_lb": 100,
+            "to_lb": 499,
+            "rate": 2.15
+          },
+          {
+            "from_lb": 500,
+            "to_lb": "and over",
+            "rate": 1.9
+          }
+        ],
+        "volumetric_weight": "Actual or dimensional weight may apply"
+      },
+      "extra_fees": {
+        "fuel_surcharge": null,
+        "insurance": null,
+        "membership_fee": null
+      },
+      "delivery": {
+        "home_delivery": "Door delivery after invoice paid by online banking",
+        "pickup_locations": [
+          "Main Office: Unit 802, Fernandes Industrial Centre, Eastern Main Road, Laventille"
+        ],
+        "miami_address": "4411 NW 74th Avenue, Miami, Florida 33195",
+        "excluded_areas": "Lists areas not served (parts of Cocorite, Diego Martin, Downtown, Laventille, Morvant, St. James, etc.)"
+      },
+      "transit_time": null,
+      "notes": [
+        "Also offers shipping from New York and London",
+        "Two forms of picture ID required once for customs clearance"
+      ],
+      "sources": [
+        "https://getezone.com/locations/trinidad"
+      ],
+      "date_verified": "2026-12-19"
+    },
+    {
+      "id": "ship_blue_sky",
+      "official_name": "Blue Sky Shipping Limited (Ship Blue Sky)",
+      "website_url": "https://www.shipbluesky.com/",
+      "rates_page_url": "https://www.shipbluesky.com/rates/",
+      "signup_url": "https://www.shipbluesky.com/sign_up/",
+      "prealert_url": "https://www.shipbluesky.com/pre-alert/",
+      "currency": "USD",
+      "rate_structure": {
+        "type": "per_lb_by_tier",
+        "tiers": [
+          {
+            "weight_lb": "1",
+            "rate_usd": 3
+          },
+          {
+            "weight_lb": "2-5",
+            "rate_usd": 2.5
+          },
+          {
+            "weight_lb": "6-25",
+            "rate_usd": 2.2
+          },
+          {
+            "weight_lb": "26+",
+            "rate_usd": 2.1
+          }
+        ],
+        "unit_note": "Listed as '1lb - $3.00 USD', '2-5lbs - $2.50 USD' etc. without an explicit 'per lb' label"
+      },
+      "extra_fees": {
+        "admin_fee": "USD 0.75 per lb standard administrative fee",
+        "fuel_surcharge": "17% on all shipments",
+        "insurance": "USD 1.00 per USD 100 value up to USD 300; no invoice = max USD 100 insured",
+        "tobago_delivery": "USD 2.00 transportation fee per invoice",
+        "tv_handling": "USD 30.00 TV inspection/bubble wrap; TV insurance 5% of TV value",
+        "redelivery_fee": "TT$35.00",
+        "membership_fee": "No membership fee or annual renewal fee"
+      },
+      "sea_freight": "SaveBox ocean freight USD 1.30 per lb, no minimum or maximum weight",
+      "delivery": {
+        "home_delivery": "Front-door delivery; remote locations (Toco, Manzanilla, Mayaro, La Brea, Cedros, Sangre Grande) by pre-arranged arrangement; some high-risk areas not served",
+        "pickup_locations": [
+          "130 Endeavour Connector Rd, Chaguanas, Trinidad"
+        ]
+      },
+      "transit_time": "Sent to Trinidad within 24-48 hours of arriving at Miami facility; local delivery within 1-2 business days after clearance",
+      "notes": [],
+      "sources": [
+        "https://www.shipbluesky.com/rates/",
+        "https://www.shipbluesky.com/faqs/",
+        "https://www.shipbluesky.com/delivery-areas/"
+      ],
+      "date_verified": "2026-12-19"
+    },
+    {
+      "id": "islanders",
+      "official_name": "Islanders Air Services Ltd",
+      "website_url": "https://islanderstt.com/",
+      "rates_page_url": "https://islanderstt.com/rates/",
+      "signup_url": "https://islanderstt.com/register-2/",
+      "prealert_url": "https://islanderstt.com/prealert/",
+      "currency": "USD",
+      "rate_structure": {
+        "type": "total_price_table_then_per_lb",
+        "table_usd_total": {
+          "1": 3.5,
+          "2": 7,
+          "3": 10.5,
+          "4": 13.5,
+          "5": 16.5,
+          "6": 19.5,
+          "7": 22.75,
+          "8": 25.75,
+          "9": 29,
+          "10": 32
+        },
+        "per_lb_11_to_50": 3.1,
+        "per_lb_51_plus": 3,
+        "rounding": "Each lb or part thereof (1.4 lb charged as 2 lb)"
+      },
+      "extra_fees": {
+        "fuel_surcharge": "17% of the weight charge",
+        "insurance": "USD 1.00 per USD 100 of value; fragile items (TVs, monitors, glassware) need additional charges",
+        "membership_fee": "Membership is free"
+      },
+      "sea_freight": "Seabox USD 2.22/lb (50-99 lb), 2.03/lb (100-499), 1.80/lb (>500); local handling USD 72.00 per shipment",
+      "delivery": {
+        "home_delivery": "Delivery is free; some locations not served (listed in FAQ)",
+        "pickup_locations": null
+      },
+      "transit_time": "Delivered 2-3 days after arrival at Piarco International Airport",
+      "notes": [
+        "Also offers inter-island T&T shipping from TTD 40"
+      ],
+      "sources": [
+        "https://islanderstt.com/rates/",
+        "https://islanderstt.com/faq-2/"
+      ],
+      "date_verified": "2026-12-19"
+    },
+    {
+      "id": "trinebox",
+      "official_name": "Trinebox",
+      "website_url": "https://www.trinebox.com/",
+      "rates_page_url": "https://www.trinebox.com/calc_rates",
+      "signup_url": "https://www.trinebox.com/registerCust",
+      "prealert_url": null,
+      "currency": "USD (1 lb rate quoted in TTD)",
+      "rate_structure": {
+        "type": "per_lb_by_tier",
+        "tiers": [
+          {
+            "weight_lb": "1",
+            "rate": "TTD 30.00"
+          },
+          {
+            "weight_lb": "2-25",
+            "rate_usd_per_lb": 3.38
+          },
+          {
+            "weight_lb": "26-50",
+            "rate_usd_per_lb": 2.95
+          },
+          {
+            "weight_lb": "51+",
+            "rate_usd_per_lb": 2.8
+          }
+        ],
+        "volumetric_weight": "Billable weight is the greater of actual and dimensional weight (L x W x H / 139 inches)"
+      },
+      "extra_fees": {
+        "fuel_surcharge": "13% of freight",
+        "handling_fee": "TTD 20.00 + VAT ('Handling Change')",
+        "insurance": "All packages insured up to USD 100; additional insurance USD 2.50 per USD 100 of value",
+        "storage": "Free storage 15 days, then USD 2 per day"
+      },
+      "delivery": {
+        "home_delivery": "Door of home or office",
+        "pickup_locations": [
+          "Headquarters: 10-12 Borde Street, Port of Spain"
+        ]
+      },
+      "transit_time": "2-3 days from arrival at Miami address to shipped and delivered",
+      "notes": [
+        "Rates page shows exchange rate 1 USD = 6.7999 TTD",
+        "Publishes tax formula: OPT = CIF x 7%; Duty = CIF x duty %; VAT = (CIF + OPT + Duty) x 12.5%"
+      ],
+      "sources": [
+        "https://www.trinebox.com/calc_rates",
+        "https://www.trinebox.com/faqs"
+      ],
+      "date_verified": "2026-12-19"
+    },
+    {
+      "id": "dexpress",
+      "official_name": "DExpress Couriers Ltd.",
+      "website_url": "https://dexpresscourierstt.com/",
+      "rates_page_url": "https://dexpresscourierstt.com/rates/",
+      "signup_url": "https://dexpresscourierstt.com/register/",
+      "prealert_url": null,
+      "currency": "USD (shown as $, not explicitly labelled)",
+      "rate_structure": {
+        "type": "total_price_table_then_per_lb",
+        "table": {
+          "1": 4.97,
+          "2": 8.99,
+          "3": 10.96,
+          "4": 13.8,
+          "5": 16.75,
+          "6": 19.92,
+          "7": 22.94,
+          "8": 25.88,
+          "9": 29.98,
+          "10": 32.6,
+          "11": 35.85,
+          "12": 39,
+          "13": 42.25,
+          "14": 45.25,
+          "15": 48
+        },
+        "per_lb_16_to_99": 3.12
+      },
+      "extra_fees": {
+        "fuel_surcharge": null,
+        "insurance": null,
+        "membership_fee": null
+      },
+      "delivery": {
+        "home_delivery": null,
+        "pickup_locations": [
+          "8 Subero Street, Arima"
+        ]
+      },
+      "transit_time": null,
+      "notes": [
+        "Skybox, Seabox and delivery; shopper assistance available",
+        "Rate table closely resembles Web Source's but differs at 4, 8 and 9 lb"
+      ],
+      "sources": [
+        "https://dexpresscourierstt.com/rates/",
+        "https://dexpresscourierstt.com/"
+      ],
+      "date_verified": "2026-12-19"
+    },
+    {
+      "id": "first_class",
+      "official_name": "First Class Couriers Limited",
+      "website_url": "https://firstclasscourierstt.com/",
+      "rates_page_url": "https://firstclasscourierstt.com/rates/",
+      "signup_url": "https://app.firstclasscourierstt.com/signup",
+      "prealert_url": "https://app.firstclasscourierstt.com/pre-alert",
+      "currency": "USD",
+      "rate_structure": {
+        "type": "total_price_table_then_additional_lb",
+        "table_usd_total": {
+          "1": 4.2,
+          "2": 8.2,
+          "3": 10.75,
+          "4": 14,
+          "5": 17.5,
+          "6": 24,
+          "7": 28,
+          "8": 32,
+          "9": 36,
+          "10": 40,
+          "11": 44,
+          "12": 48,
+          "13": 52,
+          "14": 56,
+          "15": 60,
+          "16": 64
+        },
+        "each_additional_lb_usd": 4
+      },
+      "extra_fees": {
+        "fuel_surcharge": "17% of the weight charges",
+        "insurance": "USD 1.00 per USD 100 of product value; does not cover fragile items",
+        "membership_fee": "No membership fees"
+      },
+      "delivery": {
+        "home_delivery": "Free delivery advertised; FAQ says pickup at designated branch or delivery",
+        "pickup_locations": [
+          "Company Headquarters: Avocat, Trinidad & Tobago (contact page)"
+        ]
+      },
+      "transit_time": "About 2-3 days to deliver after the package arrives at Piarco International Airport",
+      "notes": [
+        "In-house purchasing for customers without a credit card",
+        "Rates page includes a customs duty/VAT table by item type"
+      ],
+      "sources": [
+        "https://firstclasscourierstt.com/rates/",
+        "https://firstclasscourierstt.com/faqs/",
+        "https://firstclasscourierstt.com/welcome/"
+      ],
+      "date_verified": "2026-12-19"
+    },
+    {
+      "id": "jet_box",
+      "official_name": "Jet Box International Limited",
+      "website_url": "https://jetboxinternational.com/",
+      "rates_page_url": "https://jetboxinternational.com/jetbox-rates/",
+      "signup_url": "https://myjetbox.com/register",
+      "prealert_url": "https://jetboxinternational.com/pre-alerts/",
+      "currency": "USD (handling fee in TTD)",
+      "rate_structure": {
+        "type": "per_lb_by_tier",
+        "tiers": [
+          {
+            "weight_lb": "1-50",
+            "rate_usd_per_lb": 2.6
+          },
+          {
+            "weight_lb": "over 50",
+            "rate_usd_per_lb": 2.4
+          }
+        ],
+        "volumetric_weight": "Advertised as actual weight, not dimensional; terms note dimensional weight may apply where higher than actual"
+      },
+      "extra_fees": {
+        "handling_fee": "TTD 15.00 per shipment",
+        "fuel_surcharge": "USD 0.77 per lb",
+        "insurance": "USD 1 per USD 100 of value",
+        "membership_fee": "No annual subscription and no registration fee"
+      },
+      "delivery": {
+        "home_delivery": "Door-to-door delivery in T&T",
+        "pickup_locations": [
+          "#105, Cor. Twelfth Street & Eighth Avenue, Barataria",
+          "Offices also referenced in Port-of-Spain and Marabella"
+        ]
+      },
+      "transit_time": null,
+      "notes": [
+        "Customs brokerage & clearance included",
+        "Operating since October 2001",
+        "Examples on page use TT$6.80 per US$1"
+      ],
+      "sources": [
+        "https://jetboxinternational.com/jetbox-rates/",
+        "https://jetboxinternational.com/"
+      ],
+      "date_verified": "2026-12-19"
+    }
+  ],
+  "tax_rules": {
+    "currency_of_assessment": "TTD",
+    "customs_value": {
+      "name": "CIF (Cost, Insurance & Freight)",
+      "formula": "CIF = invoice cost + insurance (if paid) + freight (shipping cost)",
+      "source": "https://www.finance.gov.tt/wp-content/uploads/2020/07/Press-Release-Calculation-of-Duties-and-Taxes-on-Online-Purchases-Final.pdf"
+    },
+    "exchange_rate_rule": "Rate of exchange used is that notified to the Comptroller by the Central Bank, per Section 23(3) of the Customs Act, Chap. 78:01.",
+    "import_customs_duty": {
+      "basis": "CIF",
+      "rate": "Varies by tariff heading under the First Schedule of the Customs Act, Chap. 78:01",
+      "formula": "Duty = CIF_TTD x duty_rate"
+    },
+    "online_purchase_tax": {
+      "rate_pct": 7,
+      "basis": "CIF (Customs Value)",
+      "applies_to": "Goods purchased by means of an electronic transaction, imported into T&T by air transportation, consigned to a consumer and entered from a transit shed (Miscellaneous Taxes Act, Chap. 77:01, s.70). Introduced by Legal Notice No. 163 of 2016.",
+      "formula": "OPT = CIF_TTD x 7%",
+      "status_note": "EY's Budget 2027 review (budget delivered 12 Oct 2026) still lists OPT at 7% and VAT at 12.5%."
+    },
+    "vat": {
+      "rate_pct": 12.5,
+      "basis": "CIF + Import Duty + OPT (and other taxes on importation)",
+      "formula": "VAT = (CIF_TTD + Duty + OPT) x 12.5%"
+    },
+    "total_formula": "Total taxes = Duty + OPT + VAT",
+    "exemptions_note": "Some categories are exempt from duty, OPT and/or VAT (e.g. laptops, tablets, cell phones, computer parts per courier-published government rate tables). OPT/VAT exemptions vary by item; check the category list.",
+    "non_customs_charges_note": "Customs states fuel surcharge, miscellaneous fees and handling charges are NOT Customs charges.",
+    "worked_examples_official": [
+      {
+        "item": "Clothing",
+        "invoice_usd": 400,
+        "insurance_usd": 10,
+        "freight_usd": 150,
+        "cif_usd": 560,
+        "fx": 6.77959,
+        "cif_ttd": 3796.57,
+        "duty_pct": 20,
+        "duty_ttd": 759.31,
+        "opt_ttd": 265.76,
+        "vat_ttd": 602.71,
+        "total_ttd": 1627.78
+      },
+      {
+        "item": "Laptop",
+        "invoice_usd": 400,
+        "insurance_usd": 0,
+        "freight_usd": 22,
+        "cif_usd": 422,
+        "fx": 6.77959,
+        "cif_ttd": 2860.99,
+        "duty_pct": 0,
+        "duty_ttd": 0,
+        "opt_ttd": 200.27,
+        "vat_ttd": 382.66,
+        "total_ttd": 582.93
+      }
+    ],
+    "de_minimis": null,
+    "sources": [
+      "https://www.finance.gov.tt/wp-content/uploads/2020/07/Press-Release-Calculation-of-Duties-and-Taxes-on-Online-Purchases-Final.pdf",
+      "https://www.ey.com/content/dam/ey-unified-site/ey-com/en-tt/documents/ey-tt-2027-budget-review.pdf",
+      "https://www.finance.gov.tt/wp-content/uploads/2016/10/Legal-Notice-No.-163-of-2016.pdf",
+      "https://www.csfcouriers.com/rates/",
+      "https://www.trinebox.com/calc_rates"
+    ]
+  },
+  "categories": [
+    {
+      "category": "Laptops / computers",
+      "duty_pct": 0,
+      "opt_pct": 0,
+      "vat_pct": 0,
+      "items": [
+        "Laptop",
+        "Computer",
+        "Desktop",
+        "Computer Monitor",
+        "Computer Parts",
+        "Laptop Screen"
+      ],
+      "confidence": "courier-published government rate table",
+      "source": "Caribbean Airlines Jetpak government rates feed (https://jetpak.caribbean-airlines.com/cjp/get_gov_rates), cross-checked with First Class Couriers https://firstclasscourierstt.com/rates/"
+    },
+    {
+      "category": "Phones / tablets",
+      "duty_pct": 0,
+      "opt_pct": 0,
+      "vat_pct": 0,
+      "items": [
+        "Cell Phone",
+        "Tablet/Ipad"
+      ],
+      "confidence": "courier-published government rate table",
+      "source": "Caribbean Airlines Jetpak government rates feed (https://jetpak.caribbean-airlines.com/cjp/get_gov_rates), cross-checked with First Class Couriers https://firstclasscourierstt.com/rates/"
+    },
+    {
+      "category": "Clothing / apparel",
+      "duty_pct": 20,
+      "opt_pct": 7,
+      "vat_pct": 12.5,
+      "items": [
+        "Clothing",
+        "Baby Clothing"
+      ],
+      "confidence": "courier-published government rate table; matches official Customs example (20% clothing)",
+      "source": "Caribbean Airlines Jetpak government rates feed (https://jetpak.caribbean-airlines.com/cjp/get_gov_rates), cross-checked with First Class Couriers https://firstclasscourierstt.com/rates/"
+    },
+    {
+      "category": "Footwear / shoes",
+      "duty_pct": 20,
+      "opt_pct": 7,
+      "vat_pct": 12.5,
+      "items": [
+        "Shoes",
+        "Footwear",
+        "Sport Footwear"
+      ],
+      "note": "Sport Footwear (Cleats) listed at 10% duty",
+      "confidence": "courier-published government rate table",
+      "source": "Caribbean Airlines Jetpak government rates feed (https://jetpak.caribbean-airlines.com/cjp/get_gov_rates), cross-checked with First Class Couriers https://firstclasscourierstt.com/rates/"
+    },
+    {
+      "category": "Books",
+      "duty_pct": 0,
+      "opt_pct": 7,
+      "vat_pct": 12.5,
+      "items": [
+        "Book (Novels)",
+        "Book (Other)"
+      ],
+      "note": "Books (Educational) listed as 0% duty, 0% OPT, 0% VAT",
+      "confidence": "courier-published government rate table",
+      "source": "Caribbean Airlines Jetpak government rates feed (https://jetpak.caribbean-airlines.com/cjp/get_gov_rates), cross-checked with First Class Couriers https://firstclasscourierstt.com/rates/"
+    },
+    {
+      "category": "Cosmetics / skincare",
+      "duty_pct": 20,
+      "opt_pct": 7,
+      "vat_pct": 12.5,
+      "items": [
+        "Cosmetics",
+        "Skin Cream"
+      ],
+      "confidence": "courier-published government rate table",
+      "source": "Caribbean Airlines Jetpak government rates feed (https://jetpak.caribbean-airlines.com/cjp/get_gov_rates), cross-checked with First Class Couriers https://firstclasscourierstt.com/rates/"
+    },
+    {
+      "category": "Auto parts",
+      "duty_pct": 30,
+      "opt_pct": 7,
+      "vat_pct": 12.5,
+      "items": [
+        "Auto Parts",
+        "Car Parts",
+        "Gear (Auto)"
+      ],
+      "note": "Some auto items differ: Auto Lights/Auto Lamp 20%, Brake Pads 25%, Auto Belt/Auto Jacks 0%",
+      "confidence": "courier-published government rate table",
+      "source": "Caribbean Airlines Jetpak government rates feed (https://jetpak.caribbean-airlines.com/cjp/get_gov_rates), cross-checked with First Class Couriers https://firstclasscourierstt.com/rates/"
+    },
+    {
+      "category": "Home / kitchen goods",
+      "duty_pct": 20,
+      "opt_pct": 7,
+      "vat_pct": 12.5,
+      "items": [
+        "Kitchenware",
+        "Kitchen Appliance",
+        "Kitchen Equipment",
+        "Appliances",
+        "Furniture"
+      ],
+      "confidence": "courier-published government rate table",
+      "source": "Caribbean Airlines Jetpak government rates feed (https://jetpak.caribbean-airlines.com/cjp/get_gov_rates), cross-checked with First Class Couriers https://firstclasscourierstt.com/rates/"
+    },
+    {
+      "category": "Supplements / vitamins",
+      "duty_pct": 20,
+      "opt_pct": 7,
+      "vat_pct": 12.5,
+      "items": [
+        "Food Supplement",
+        "Vitamins & Food Supplements"
+      ],
+      "confidence": "courier-published government rate table",
+      "source": "Caribbean Airlines Jetpak government rates feed (https://jetpak.caribbean-airlines.com/cjp/get_gov_rates), cross-checked with First Class Couriers https://firstclasscourierstt.com/rates/"
+    },
+    {
+      "category": "Electronics / accessories",
+      "duty_pct": 20,
+      "opt_pct": 7,
+      "vat_pct": 12.5,
+      "items": [
+        "Electronics",
+        "Cell Phone Accessories",
+        "Cell Phone Screen Protector",
+        "Speakers",
+        "Television",
+        "Video Game Console",
+        "Camera"
+      ],
+      "note": "Exceptions listed at 0/0/0: Bluetooth Headphone, Bluetooth Earbuds, Digital Camera, printers, printer cartridges, mouse, flash drives, projectors",
+      "confidence": "courier-published government rate table",
+      "source": "Caribbean Airlines Jetpak government rates feed (https://jetpak.caribbean-airlines.com/cjp/get_gov_rates), cross-checked with First Class Couriers https://firstclasscourierstt.com/rates/"
+    },
+    {
+      "category": "Jewellery / watches",
+      "duty_pct": 30,
+      "opt_pct": 7,
+      "vat_pct": 12.5,
+      "items": [
+        "Jewellery",
+        "Costume Jewelry",
+        "Watch"
+      ],
+      "note": "Smart Watch listed at 0% duty + 7% OPT + 12.5% VAT",
+      "confidence": "courier-published government rate table",
+      "source": "Caribbean Airlines Jetpak government rates feed (https://jetpak.caribbean-airlines.com/cjp/get_gov_rates), cross-checked with First Class Couriers https://firstclasscourierstt.com/rates/"
+    },
+    {
+      "category": "Toys",
+      "duty_pct": 20,
+      "opt_pct": 7,
+      "vat_pct": 12.5,
+      "items": [
+        "Toys"
+      ],
+      "confidence": "courier-published government rate table",
+      "source": "Caribbean Airlines Jetpak government rates feed (https://jetpak.caribbean-airlines.com/cjp/get_gov_rates), cross-checked with First Class Couriers https://firstclasscourierstt.com/rates/"
+    }
+  ],
+  "fx_rate": {
+    "pair": "USD/TTD",
+    "source": "Central Bank of Trinidad and Tobago - Exchange Rates (Daily)",
+    "source_url": "https://www.central-bank.org.tt/exchange-rates-daily/",
+    "latest_date_on_page": "18/12/2026",
+    "usd_buying_rate": 6.7359,
+    "usd_selling_rate": 6.7716,
+    "courier_used_rates": [
+      {
+        "courier": "Swiftbox",
+        "rate": 6.8
+      },
+      {
+        "courier": "Jet Box",
+        "rate": 6.8
+      },
+      {
+        "courier": "Trinebox",
+        "rate": 6.7999
+      }
+    ],
+    "note": "Commercial bank selling rates used by couriers may differ from the Central Bank rate. Make the FX rate editable in the calculator.",
+    "date_verified": "2026-12-19"
+  },
+  "not_included": [
+    {
+      "name": "ShipMe",
+      "reason": "Search results indicate ShipMe serves Jamaica, not Trinidad"
+    },
+    {
+      "name": "Fastbox",
+      "reason": "No verifiable Trinidad courier of this name found"
+    },
+    {
+      "name": "Raven Express Couriers",
+      "reason": "Rates page shows domestic/inter-island delivery pricing, not Miami skybox rates"
+    }
+  ],
+  "sources": [
+    "https://jetpak.caribbean-airlines.com/",
+    "https://jetpak.caribbean-airlines.com/#/app/rates",
+    "https://jetpak.caribbean-airlines.com/frontend/build_dist/main.8986822423d443119e5d.js",
+    "https://www.csfcouriers.com/rates/",
+    "https://www.csfcouriers.com/faq/",
+    "https://www.csfcouriers.com/our_location/",
+    "https://swiftboxtt.com/rates",
+    "https://swiftboxtt.com/faq",
+    "https://aeropost.com/POS/en/rates",
+    "https://shipwebsource.com/rates",
+    "https://shipwebsource.com/faq",
+    "https://shiptropical.com/about-us/rates",
+    "https://getezone.com/locations/trinidad",
+    "https://www.shipbluesky.com/rates/",
+    "https://www.shipbluesky.com/faqs/",
+    "https://www.shipbluesky.com/delivery-areas/",
+    "https://islanderstt.com/rates/",
+    "https://islanderstt.com/faq-2/",
+    "https://www.trinebox.com/calc_rates",
+    "https://www.trinebox.com/faqs",
+    "https://dexpresscourierstt.com/rates/",
+    "https://dexpresscourierstt.com/",
+    "https://firstclasscourierstt.com/rates/",
+    "https://firstclasscourierstt.com/faqs/",
+    "https://firstclasscourierstt.com/welcome/",
+    "https://jetboxinternational.com/jetbox-rates/",
+    "https://jetboxinternational.com/",
+    "https://www.finance.gov.tt/wp-content/uploads/2020/07/Press-Release-Calculation-of-Duties-and-Taxes-on-Online-Purchases-Final.pdf",
+    "https://www.ey.com/content/dam/ey-unified-site/ey-com/en-tt/documents/ey-tt-2027-budget-review.pdf",
+    "https://www.finance.gov.tt/wp-content/uploads/2016/10/Legal-Notice-No.-163-of-2016.pdf",
+    "https://www.central-bank.org.tt/exchange-rates-daily/",
+    "https://jetpak.caribbean-airlines.com/cjp/get_gov_rates"
+  ],
+  "disclaimer": "Fields set to null were not published on the courier's official site at verification. Rates are subject to change; customs assesses final duty/VAT/OPT."
+}
