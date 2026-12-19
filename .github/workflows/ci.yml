@@ -5,8 +5,16 @@ on:
     branches: [main, master]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  verify:
+  web:
+    name: Web app (TypeScript, React, Vite)
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -17,11 +25,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
 
       - name: Install Node dependencies
         run: npm ci
@@ -35,8 +38,171 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      - name: Validate courier and tax dataset
-        run: python3 scripts/validate_data.py
-
       - name: Production build
         run: npm run build
+
+  rate-engine:
+    name: Rate engine (Go)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/rate-engine
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: services/rate-engine/go.mod
+          cache-dependency-path: services/rate-engine/go.sum
+
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test -race -coverprofile=coverage.out ./...
+
+      - name: Build
+        run: CGO_ENABLED=0 go build -trimpath ./...
+
+  tariffs:
+    name: Tariff validation (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        run: pip install -r tools/tariff-validator/requirements.txt
+
+      - name: Validate courier and tax dataset
+        run: python scripts/validate_data.py
+
+      - name: Validate tariff schedules and benchmark couriers
+        run: python tools/tariff-validator/validate_tariffs.py --benchmark
+
+      - name: Tariff validator tests
+        run: python -m pytest -q tools/tariff-validator
+
+  database:
+    name: Database schema (PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: landedtt
+          POSTGRES_PASSWORD: landedtt
+          POSTGRES_DB: landedtt
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U landedtt -d landedtt"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://landedtt:landedtt@localhost:5432/landedtt?sslmode=disable
+    defaults:
+      run:
+        working-directory: services/rate-engine
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Load schema and seed (twice, to confirm idempotency)
+        working-directory: .
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql -f db/seed.sql -f db/seed.sql
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: services/rate-engine/go.mod
+          cache-dependency-path: services/rate-engine/go.sum
+
+      - name: Verify quote history writes
+        run: |
+          go build -o /tmp/rate-engine ./cmd/server
+          /tmp/rate-engine &
+          sleep 2
+          curl -fsS -X POST localhost:8081/api/v1/compare -H 'Content-Type: application/json' \
+            -d '{"item_value_usd":80,"weight_lb":2,"category":"Clothing / apparel"}' > /dev/null
+          test "$(psql "$DATABASE_URL" -tAc 'select count(*) from quote_history')" = "1"
+
+  containers:
+    name: Container images
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build rate engine image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/rate-engine/Dockerfile
+          push: false
+          load: true
+          tags: landedtt-rate-engine:ci
+          cache-from: type=gha,scope=rate-engine
+          cache-to: type=gha,mode=max,scope=rate-engine
+
+      - name: Build web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: false
+          load: true
+          tags: landedtt-web:ci
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+      - name: Smoke test Compose stack
+        run: |
+          docker compose up -d --wait
+          curl -fsS localhost:8080/healthz
+          curl -fsS -X POST localhost:8080/api/v1/compare -H 'Content-Type: application/json' \
+            -d '{"item_value_usd":80,"weight_lb":2,"category":"Clothing / apparel"}' \
+            | grep -q '"best"'
+          docker compose down -v
+
+  manifests:
+    name: Kubernetes manifests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Kustomize
+        uses: imranismail/setup-kustomize@v2
+
+      - name: Install kubeconform
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz \
+            | sudo tar xz -C /usr/local/bin kubeconform
+
+      - name: Build and validate Kustomize overlays
+        run: |
+          for overlay in base overlays/staging overlays/production; do
+            echo "::group::deploy/k8s/${overlay}"
+            kustomize build "deploy/k8s/${overlay}" | kubeconform -strict -summary -kubernetes-version 1.31.0
+            echo "::endgroup::"
+          done
+
+      - name: Validate Compose file and developer scripts
+        run: |
+          docker compose config -q
+          bash -n scripts/dev.sh

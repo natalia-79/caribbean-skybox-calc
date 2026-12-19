@@ -4,3 +4,8 @@ coverage
 package-lock.json
 src/data/tt-skybox-data.json
 public/tt-skybox-data.json
+services/rate-engine/internal/tariff/data
+**/testdata
+.pytest_cache
+**/.pytest_cache
+bin

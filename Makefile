@@ -1,22 +1,38 @@
-.PHONY: install dev test lint typecheck validate-data build preview format docker docker-up ci
+# LandedTT developer workflow.
+# Uses `docker compose` when the Compose plugin is installed and falls back to
+# the standalone `docker-compose` binary otherwise.
+
+COMPOSE ?= $(shell docker compose version >/dev/null 2>&1 && echo "docker compose" || echo "docker-compose")
+GO_DIR  := services/rate-engine
+PY      ?= python3
+KUSTOMIZE ?= $(shell command -v kustomize >/dev/null 2>&1 && echo kustomize || echo "kubectl kustomize")
+
+.PHONY: install dev test lint typecheck validate-data validate-tariffs build preview format \
+        go-test go-vet go-build go-run py-test db-check \
+        docker docker-build docker-up docker-down docker-logs \
+        k8s-validate k8s-build k8s-apply-staging k8s-apply-production ci
 
 install:
 	npm ci
 
+# Runs the Vite dev server and the Go rate engine together.
 dev:
-	npm run dev
+	./scripts/dev.sh
 
-test:
+test: go-test py-test
 	npm test
 
-lint:
+lint: go-vet
 	npm run lint
 
 typecheck:
 	npm run typecheck
 
 validate-data:
-	python3 scripts/validate_data.py
+	$(PY) scripts/validate_data.py
+
+validate-tariffs:
+	$(PY) tools/tariff-validator/validate_tariffs.py --benchmark
 
 build:
 	npm run build
@@ -26,11 +42,57 @@ preview:
 
 format:
 	npm run format
+	cd $(GO_DIR) && gofmt -w .
 
-docker:
-	docker build -t landedtt:local .
+go-test:
+	cd $(GO_DIR) && go test -race -cover ./...
+
+go-vet:
+	cd $(GO_DIR) && test -z "$$(gofmt -l .)" && go vet ./...
+
+go-build:
+	cd $(GO_DIR) && CGO_ENABLED=0 go build -trimpath -o ../../bin/rate-engine ./cmd/server
+
+go-run:
+	cd $(GO_DIR) && go run ./cmd/server
+
+py-test:
+	cd tools/tariff-validator && $(PY) -m pytest -q
+
+# Loads db/schema.sql and db/seed.sql twice to confirm the seed is idempotent.
+db-check:
+	psql "$${DATABASE_URL:?set DATABASE_URL}" -v ON_ERROR_STOP=1 -f db/schema.sql -f db/seed.sql -f db/seed.sql
+
+docker-build:
+	docker build -t landedtt-web:local -f Dockerfile .
+	docker build -t landedtt-rate-engine:local -f $(GO_DIR)/Dockerfile .
+
+docker: docker-build
 
 docker-up:
-	docker compose up --build
+	$(COMPOSE) up --build -d
 
-ci: typecheck lint test validate-data build
+docker-down:
+	$(COMPOSE) --profile monitoring down
+
+docker-logs:
+	$(COMPOSE) logs -f
+
+k8s-build:
+	$(KUSTOMIZE) build deploy/k8s/base
+	$(KUSTOMIZE) build deploy/k8s/overlays/staging
+	$(KUSTOMIZE) build deploy/k8s/overlays/production
+
+k8s-validate: k8s-build
+	@for o in base overlays/staging overlays/production; do \
+		echo "validating deploy/k8s/$$o"; \
+		$(KUSTOMIZE) build deploy/k8s/$$o | kubeconform -strict -summary -kubernetes-version 1.31.0; \
+	done
+
+k8s-apply-staging:
+	kubectl apply -k deploy/k8s/overlays/staging
+
+k8s-apply-production:
+	kubectl apply -k deploy/k8s/overlays/production
+
+ci: typecheck lint test validate-data validate-tariffs build

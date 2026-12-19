@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: landedtt
+  labels:
+    app.kubernetes.io/part-of: landedtt
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: 'true'
+    nginx.ingress.kubernetes.io/proxy-body-size: '64k'
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: landedtt.example
+      http:
+        paths:
+          # The web container proxies /api/ to the rate engine service, so a
+          # single backend keeps browser and API on the same origin.
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80

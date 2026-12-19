@@ -36,51 +36,43 @@ LandedTT puts 13 verified T&T skybox couriers side by side for a given item valu
 - [Roadmap](docs/ROADMAP.md) — shipped v1.0 and planned v1.1 and v2.0 work
 - [Issues](https://github.com/natalia-79/caribbean-skybox-calc/issues) — shipped stories and the open backlog
 
-The browser app is a React + TypeScript client. The calculation engine is pure TypeScript. A Python 3 CLI audits the verified courier and tax dataset.
+LandedTT is a Trinidad & Tobago skybox rate comparison and landed-cost calculator. Shoppers enter an item value, package weight, item category and destination, and LandedTT ranks Miami skybox couriers by estimated landed cost in TTD and USD using published courier rates and the official CIF, Duty, Online Purchase Tax and VAT formulas.
 
-# LandedTT
+The repository contains the React + TypeScript web app, a Go rate engine that serves the same calculation over HTTP, Python tooling that audits the tariff dataset, a PostgreSQL schema for tariffs and quote history, and Docker and Kubernetes deployment configuration.
 
-LandedTT is a Trinidad & Tobago skybox rate comparison and landed-cost calculator. The browser app is a React + TypeScript client. The calculation engine is pure TypeScript. A Python 3 CLI audits the verified courier and tax dataset.
-
-The single source of truth is [`src/data/tt-skybox-data.json`](src/data/tt-skybox-data.json), verified on **2026-12-19**. Rates, fees, transit times, and URLs come from that file. Unpublished fields stay `null` and are shown as **Not published**.
+The single source of truth is [`src/data/tt-skybox-data.json`](src/data/tt-skybox-data.json), verified on **2026-12-19**. Rates, fees, transit times, and URLs come from that file. Unpublished fields stay `null` and are shown as **Not published**. The Go service embeds a copy of the same file, and a Go test fails if the two copies diverge.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  JSON["src/data/tt-skybox-data.json"] --> PY["scripts/validate_data.py"]
-  JSON --> DATA["src/data/dataset.ts"]
-  DATA --> ENGINE["src/engine/*"]
-  ENGINE --> UI["React UI"]
-  ENGINE --> TESTS["Vitest"]
-  UI --> BUILD["Vite production build"]
-  BUILD --> DOCKER["Nginx container"]
-  PY --> CI["GitHub Actions"]
-  TESTS --> CI
-  BUILD --> CI
+  User["Browser"] --> Ingress["Ingress / Nginx"]
+  Ingress --> Web["web: Nginx + React build"]
+  Web -- "/api/*" --> API["rate-engine: Go HTTP API"]
+  API --> Engine["internal/calculator"]
+  Engine --> Data["embedded tt-skybox-data.json"]
+  API -. "optional quote history" .-> PG[("PostgreSQL")]
+  Prom["Prometheus"] -- "/metrics" --> API
+  JSON["src/data/tt-skybox-data.json"] --> PY["scripts/validate_data.py<br/>tools/tariff-validator"]
+  JSON --> EngineTS["src/engine (browser fallback)"]
+  EngineTS --> Web
 ```
 
-| Layer     | Path                               | Responsibility                                            |
-| --------- | ---------------------------------- | --------------------------------------------------------- |
-| Dataset   | `src/data/tt-skybox-data.json`     | Verified couriers, tax rules, categories, FX              |
-| Engine    | `src/engine/`                      | Pure TypeScript customs, freight, fees, ranking           |
-| UI        | `src/components/`, `src/App.tsx`   | Calculator, directory, compare table, shareable URL state |
-| Audit CLI | `scripts/validate_data.py`         | Schema, URL, rate, and customs-example invariants         |
-| Delivery  | `Dockerfile`, `docker-compose.yml` | Multi-stage Node build + Nginx runtime                    |
+| Layer          | Path                                                                  | Responsibility                                                               |
+| -------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Dataset        | `src/data/tt-skybox-data.json`                                        | Verified couriers, tax rules, categories, FX                                 |
+| Browser engine | `src/engine/`                                                         | Pure TypeScript customs, freight, fees, ranking; used when the API is absent |
+| UI             | `src/components/`, `src/App.tsx`                                      | Calculator, directory, compare table, shareable URL state                    |
+| Rate engine    | `services/rate-engine/`                                               | Go HTTP API for courier quotes, comparisons, health and Prometheus metrics   |
+| Data tooling   | `scripts/`, `tools/tariff-validator/`                                 | Dataset audit, tariff schedule validation and courier freight benchmarks     |
+| Database       | `db/`                                                                 | PostgreSQL schema and seed for couriers, rate tiers, fees, taxes, FX, quotes |
+| Containers     | `Dockerfile`, `services/rate-engine/Dockerfile`, `docker-compose.yml` | Nginx web image, distroless Go image, local stack                            |
+| Cluster        | `deploy/k8s/`                                                         | Kustomize base with staging and production overlays                          |
+| Automation     | `.github/workflows/ci.yml`, `Makefile`, `scripts/dev.*`               | CI pipeline and developer workflows                                          |
 
-The engine does not import React. UI components call `compareCouriers()` and render the returned quotes.
+### How the web app chooses an engine
 
-## Stack and tooling
-
-- **TypeScript 5.9** with `strict: true` and `noUncheckedIndexedAccess`
-- **React 19** and **Vite 8**
-- **Vitest** for engine and ranking tests
-- **ESLint 10** with `typescript-eslint`, React Hooks, and Prettier compatibility
-- **Prettier** for formatting
-- **Python 3.12** standard library for dataset validation
-- **Docker** multi-stage image and Compose
-- **GitHub Actions** CI
-- **Make** targets for local workflows
+The web app calculates quotes in the browser first, then asks `POST /api/v1/compare` for the same shipment. When the API answers with JSON, its result is shown and the page notes that quotes came from the rate engine. When the site is opened statically (for example from a static host or a plain file preview) or the API is unavailable, the browser result stays on screen, so the site works without a backend. Nginx returns `503` JSON for `/api/` when the rate engine is down, which triggers the same fallback.
 
 ## T&T customs formula
 
@@ -95,58 +87,199 @@ VAT  = (CIF_TTD + Duty + OPT) × VAT rate
 
 Default OPT is 7% and default VAT is 12.5%, unless a verified category publishes 0%. Category rates are standard estimates from published government and courier tables. Customs assesses the final amount.
 
-The engine includes published fuel surcharge in CIF freight because fuel is part of the shipping cost. Handling, brokerage, and local Tobago fees stay outside CIF. The default USD→TTD rate is the Central Bank selling rate **6.7716**.
+Published fuel surcharge is included in CIF freight because fuel is part of the shipping cost. Handling, brokerage, and local Tobago fees stay outside CIF. The default USD→TTD rate is the Central Bank selling rate **6.7716**.
+
+When package dimensions are supplied to the API, couriers that bill dimensional weight (Trinebox and Jet Box) use the greater of actual weight and `L × W × H / 139` inches. Couriers that publish actual-weight-only pricing are unaffected.
 
 eZone remains in the directory but is excluded from automatic ranking because its published table does not confirm whether the rate is per pound or a total.
+
+## Rate engine API
+
+Base URL locally: `http://localhost:8081` (direct) or `http://localhost:8080/api/...` through Nginx.
+
+| Method     | Path                 | Description                                                                      |
+| ---------- | -------------------- | -------------------------------------------------------------------------------- |
+| `GET`      | `/healthz`           | Liveness: process is running                                                     |
+| `GET`      | `/readyz`            | Readiness: dataset loaded, database reachable when configured, not shutting down |
+| `GET`      | `/metrics`           | Prometheus text metrics                                                          |
+| `GET`      | `/api/v1/couriers`   | Courier directory with rate type and FX reference                                |
+| `GET`      | `/api/v1/categories` | Item categories with duty, OPT and VAT rates                                     |
+| `GET/POST` | `/api/v1/calculate`  | Landed-cost quote for one courier (`courier_id` required)                        |
+| `GET/POST` | `/api/v1/compare`    | Ranked landed-cost comparison across all couriers                                |
+
+Request fields (POST JSON; GET uses the same names as query parameters):
+
+| Field                                                 | Type    | Default              | Notes                                                  |
+| ----------------------------------------------------- | ------- | -------------------- | ------------------------------------------------------ |
+| `item_value_usd`                                      | number  | `0`                  | Declared item value in USD                             |
+| `weight_lb`                                           | number  | `2`                  | Actual package weight in pounds                        |
+| `category`                                            | string  | `Clothing / apparel` | Category name, or `custom` to use the custom rates     |
+| `custom_duty_pct`, `custom_opt_pct`, `custom_vat_pct` | number  | 20 / 7 / 12.5        | Used for `custom`                                      |
+| `destination`                                         | string  | `trinidad`           | `trinidad` or `tobago`                                 |
+| `pre_alerted`                                         | boolean | `true`               | Affects the aeropost service charge                    |
+| `fx_rate`                                             | number  | `6.7716`             | USD→TTD rate                                           |
+| `dimensions`                                          | object  | none                 | `{ "length_in": .., "width_in": .., "height_in": .. }` |
+| `courier_id`                                          | string  | none                 | Required by `/api/v1/calculate`                        |
+
+The browser engine's camelCase keys (`itemValueUsd`, `weightLb`, ...) are accepted as well.
+
+```bash
+# Compare all couriers
+curl -s -X POST http://localhost:8081/api/v1/compare \
+  -H 'Content-Type: application/json' \
+  -d '{"item_value_usd":80,"weight_lb":2,"category":"Clothing / apparel","destination":"trinidad"}'
+
+# Same comparison with query parameters
+curl -s 'http://localhost:8081/api/v1/compare?value=80&weight=2&category=Clothing%20%2F%20apparel&dest=trinidad'
+
+# One courier, with dimensions for dimensional-weight billing
+curl -s 'http://localhost:8081/api/v1/calculate?courier_id=trinebox&weight_lb=3&item_value_usd=100&length_in=24&width_in=18&height_in=18'
+
+# Directory, health and metrics
+curl -s http://localhost:8081/api/v1/couriers
+curl -s http://localhost:8081/healthz
+curl -s http://localhost:8081/metrics
+```
+
+Invalid input returns `400` with an `{"error": "..."}` body; an unknown courier returns `404`.
+
+### Configuration
+
+| Variable               | Default | Description                                                           |
+| ---------------------- | ------- | --------------------------------------------------------------------- |
+| `PORT`                 | `8081`  | Listen port                                                           |
+| `RATE_ENGINE_ADDR`     | unset   | Full listen address, overrides `PORT`                                 |
+| `CORS_ALLOWED_ORIGINS` | `*`     | Comma-separated allowed origins                                       |
+| `DATABASE_URL`         | unset   | PostgreSQL URL; when set, comparisons are recorded in `quote_history` |
+| `LANDEDTT_DATASET`     | unset   | Path to an alternative dataset JSON file                              |
+| `APP_VERSION`          | build   | Version reported by `/healthz` and metrics                            |
+| `SHUTDOWN_TIMEOUT`     | `15s`   | Grace period for in-flight requests on `SIGINT`/`SIGTERM`             |
+
+The service logs structured JSON with `log/slog` and shuts down gracefully.
 
 ## Local development
 
 ```bash
 npm ci
-make dev
+make dev            # or ./scripts/dev.sh (macOS/Linux), scripts\dev.bat (Windows)
 ```
 
-The Vite dev server defaults to [http://localhost:5173](http://localhost:5173).
+The dev script starts the Go rate engine on port 8081 and the Vite dev server on [http://localhost:5173](http://localhost:5173), which proxies `/api` to the rate engine. Without Go installed, only the web app starts and calculations run in the browser.
 
-## Verification commands
+### Docker Compose
 
 ```bash
-make typecheck
-make lint
-make test
-make validate-data
-make build
-make ci
+docker compose up --build            # web, rate-engine, postgres
+docker compose --profile monitoring up --build   # also starts Prometheus on :9090
+docker compose down
 ```
 
-Equivalent npm / Python commands:
+- Web app: [http://localhost:8080](http://localhost:8080)
+- Rate engine: [http://localhost:8081](http://localhost:8081)
+- PostgreSQL is initialised from `db/schema.sql` and `db/seed.sql` on first start.
+
+Override `WEB_PORT`, `RATE_ENGINE_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` through the environment.
+
+The web image builds the Vite bundle and serves it from unprivileged Nginx, which reverse-proxies `/api/` to `RATE_ENGINE_UPSTREAM` (default `rate-engine:8081`). The rate engine image is a multi-stage build that produces a static binary on `distroless/static:nonroot`, runs as UID 65532 with a read-only filesystem, and uses the binary's `-healthcheck` flag for `HEALTHCHECK`.
+
+## Kubernetes
 
 ```bash
-npm run typecheck
-npm run lint
-npm test
+# Inspect rendered manifests
+kubectl kustomize deploy/k8s/overlays/production
+
+# Deploy
+kubectl apply -k deploy/k8s/overlays/staging
+kubectl apply -k deploy/k8s/overlays/production
+
+# Validate
+make k8s-validate
+```
+
+`deploy/k8s/base` defines the namespace (Pod Security restricted), ConfigMap, web and rate engine Deployments, Services, Ingress, HorizontalPodAutoscalers, PodDisruptionBudgets and NetworkPolicies. Deployments run as non-root with `readOnlyRootFilesystem`, all capabilities dropped and the `RuntimeDefault` seccomp profile, and define liveness and readiness probes plus resource requests and limits.
+
+| Overlay      | Namespace          | Replicas (web / rate engine) | HPA range  | Ingress host                                     |
+| ------------ | ------------------ | ---------------------------- | ---------- | ------------------------------------------------ |
+| `staging`    | `landedtt-staging` | 1 / 1                        | 1–2        | `staging.landedtt.example`                       |
+| `production` | `landedtt`         | 3 / 3                        | 3–8 / 3–10 | `landedtt.example`, `www.landedtt.example` (TLS) |
+
+Images are referenced as `ghcr.io/natalia-79/landedtt-web` and `ghcr.io/natalia-79/landedtt-rate-engine`; change the `images` entries in the overlays for your registry. The rate engine reads an optional `DATABASE_URL` from a Secret named `landedtt-db`.
+
+## Database
+
+```bash
+psql "$DATABASE_URL" -f db/schema.sql -f db/seed.sql
+```
+
+`db/schema.sql` creates `couriers`, `courier_rate_tiers`, `courier_fees`, `tax_categories`, `fx_rates` and `quote_history`, plus the `recent_best_quotes` view. `db/seed.sql` loads the verified dataset and can be re-run safely.
+
+## Testing and validation
+
+```bash
+make test              # Vitest + Go tests (race detector) + Python tariff validator tests
+make lint              # ESLint, gofmt check, go vet
+make validate-data     # Python dataset audit
+make validate-tariffs  # Tariff schedule validation and courier freight benchmark
+make ci                # Everything CI runs for the app and tooling
+```
+
+Direct commands:
+
+```bash
+npm run typecheck && npm run lint && npm test && npm run build
+(cd services/rate-engine && go vet ./... && go test -race ./...)
 python3 scripts/validate_data.py
-python3 scripts/validate_data.py --json
-npm run build
+python3 tools/tariff-validator/validate_tariffs.py --benchmark
+python3 -m pytest -q tools/tariff-validator
 ```
 
-## Docker
+The Go calculator is checked against 225 quote sets produced by the browser engine (`services/rate-engine/internal/calculator/testdata/browser_engine_golden.json`), and the Python benchmark checks 2,439 freight values from the same source, so all three implementations stay in agreement.
 
-```bash
-make docker
-make docker-up
-```
+## Continuous integration
 
-Compose publishes the production site at [http://localhost:8080](http://localhost:8080).
+`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests:
+
+- **web**: typecheck, lint, Vitest, production build
+- **rate-engine**: `gofmt` check, `go vet`, `go test -race`, build
+- **tariffs**: dataset audit, tariff validation and benchmark, pytest
+- **database**: loads the schema and seed twice into PostgreSQL 17 and verifies quote history writes
+- **containers**: builds both images and smoke-tests the Compose stack through the Nginx proxy
+- **manifests**: builds each Kustomize overlay and validates it with kubeconform
 
 ## Make targets
 
-| Target               | Action                                     |
-| -------------------- | ------------------------------------------ |
-| `make dev`           | Start the Vite dev server                  |
-| `make test`          | Run Vitest                                 |
-| `make lint`          | Run ESLint                                 |
-| `make typecheck`     | Run the TypeScript project build           |
-| `make validate-data` | Run the Python dataset audit               |
-| `make build`         | Typecheck and create the production bundle |
-| `make docker`        | Build the production image                 |
+| Target                      | Action                                                 |
+| --------------------------- | ------------------------------------------------------ |
+| `make dev`                  | Start the rate engine and Vite dev server              |
+| `make test`                 | Run Vitest, Go and Python tests                        |
+| `make lint`                 | Run ESLint, gofmt check and `go vet`                   |
+| `make typecheck`            | Run the TypeScript project build                       |
+| `make validate-data`        | Run the Python dataset audit                           |
+| `make validate-tariffs`     | Validate tariff schedules and print courier benchmarks |
+| `make build`                | Typecheck and create the production bundle             |
+| `make go-build`             | Build the rate engine binary into `bin/`               |
+| `make db-check`             | Load schema and seed twice into `DATABASE_URL`         |
+| `make docker-build`         | Build the web and rate engine images                   |
+| `make docker-up`            | Start the Compose stack                                |
+| `make docker-down`          | Stop the Compose stack                                 |
+| `make k8s-validate`         | Render and validate all Kustomize overlays             |
+| `make k8s-apply-staging`    | Apply the staging overlay                              |
+| `make k8s-apply-production` | Apply the production overlay                           |
+
+## Repository layout
+
+```text
+.
+├── src/                      React + TypeScript app and browser calculation engine
+├── public/                   Static assets and dataset copy
+├── services/rate-engine/     Go rate engine (cmd/server, internal/{api,calculator,store,tariff})
+├── tools/tariff-validator/   Python tariff validator, benchmark and tests
+├── scripts/                  Dataset audit CLI, dev.sh and dev.bat
+├── db/                       schema.sql and seed.sql
+├── deploy/k8s/               Kustomize base and staging/production overlays
+├── deploy/prometheus/        Prometheus scrape configuration for Compose
+├── Dockerfile                Web image (Vite build + unprivileged Nginx)
+├── nginx.conf                Nginx template with /api/ reverse proxy
+├── docker-compose.yml        web, rate-engine, postgres, optional prometheus
+└── .github/workflows/ci.yml  CI pipeline
+```
