@@ -5,7 +5,11 @@ import type { ComparisonResult, CourierQuote, LineItem } from '../engine/types'
 
 interface ResultsListProps {
   result: ComparisonResult
+  /** False while the item price or weight is empty; shows the friendly empty state. */
+  ready?: boolean
 }
+
+export const EMPTY_STATE_MESSAGE = 'Enter an item price and weight to compare T&T skybox couriers.'
 
 function statusText(line: LineItem): string {
   if (line.status === 'not_published') return 'Not published'
@@ -51,10 +55,12 @@ function QuoteCard({
   quote,
   cheapestTtd,
   defaultOpen,
+  best = false,
 }: {
   quote: CourierQuote
   cheapestTtd: number | null
   defaultOpen: boolean
+  best?: boolean
 }) {
   const [open, setOpen] = useState(defaultOpen)
   const courier = dataset.couriers.find((item) => item.id === quote.courierId)
@@ -62,9 +68,13 @@ function QuoteCard({
     quote.grandTotalTtd != null && cheapestTtd != null ? quote.grandTotalTtd - cheapestTtd : null
 
   return (
-    <article
-      className={`quote-card ${defaultOpen ? 'best' : ''} ${quote.incomplete ? 'incomplete' : ''}`}
-    >
+    <article className={`quote-card ${best ? 'best' : ''} ${quote.incomplete ? 'incomplete' : ''}`}>
+      {best ? (
+        <p className="best-banner">
+          <span className="cheapest-pill">Cheapest</span>
+          <span>Lowest total of the couriers with complete published fees</span>
+        </p>
+      ) : null}
       <button
         className="quote-summary"
         onClick={() => setOpen((value) => !value)}
@@ -90,9 +100,9 @@ function QuoteCard({
               {quote.incomplete ? (
                 <em>Published fees only</em>
               ) : delta != null && delta > 0 ? (
-                <em>+{formatTtd(delta)} vs lowest complete total</em>
+                <em>+{formatTtd(delta)} more than cheapest</em>
               ) : (
-                <em>Lowest complete published total</em>
+                <em>Cheapest total</em>
               )}
             </>
           ) : (
@@ -102,6 +112,15 @@ function QuoteCard({
             </>
           )}
         </div>
+      </button>
+      <button
+        type="button"
+        className="breakdown-toggle"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+      >
+        {open ? 'Hide cost breakdown' : 'See cost breakdown'}
+        <span aria-hidden="true">{open ? '▴' : '▾'}</span>
       </button>
       {open ? <Breakdown quote={quote} /> : null}
       {courier ? (
@@ -123,26 +142,48 @@ function QuoteCard({
   )
 }
 
-export function ResultsList({ result }: ResultsListProps) {
+export function ResultsList({ result, ready = true }: ResultsListProps) {
   const complete = result.ranked.filter((quote) => !quote.incomplete)
   const incomplete = result.ranked.filter((quote) => quote.incomplete)
   const winner = complete[0] ?? result.ranked[0]
   const cheapest = winner?.grandTotalTtd ?? null
 
+  if (!ready) {
+    return (
+      <section className="results" aria-live="polite">
+        <div className="results-head">
+          <div>
+            <h2>Couriers ranked by total cost</h2>
+            <p>Every total includes freight, courier fees, customs duty, 7% OPT and VAT.</p>
+          </div>
+        </div>
+        <div className="empty-state">
+          <span className="empty-icon" aria-hidden="true">
+            TT$
+          </span>
+          <p className="empty-title">{EMPTY_STATE_MESSAGE}</p>
+          <p className="hint">
+            Tip: not sure which category fits? Use <strong>Not sure?</strong> next to &ldquo;What
+            are you ordering?&rdquo;
+          </p>
+        </div>
+      </section>
+    )
+  }
+
   return (
     <section className="results" aria-live="polite">
       <div className="results-head">
         <div>
-          <h2>Ranked landed cost</h2>
+          <h2>Couriers ranked by total cost</h2>
           <p>
-            Complete published totals are ranked first, lowest to highest. Taxes use CIF = item +
-            insurance + freight, then Duty, OPT, and VAT on the TTD customs value. Freight for CIF
-            includes published fuel surcharge. Handling, brokerage, and local fees stay outside CIF.
+            Cheapest first. Each total is what you pay in the end: shipping, courier fees, customs
+            duty, 7% OPT and VAT.
           </p>
         </div>
         {winner ? (
           <div className="winner">
-            <span>Best complete published total</span>
+            <span>Cheapest total</span>
             <strong>{winner.officialName}</strong>
             <b>{formatTtd(winner.grandTotalTtd ?? 0)}</b>
           </div>
@@ -163,7 +204,8 @@ export function ResultsList({ result }: ResultsListProps) {
             key={`${quote.courierId}-${quote.rank}`}
             quote={quote}
             cheapestTtd={cheapest}
-            defaultOpen={index === 0}
+            defaultOpen={false}
+            best={index === 0}
           />
         ))}
       </div>

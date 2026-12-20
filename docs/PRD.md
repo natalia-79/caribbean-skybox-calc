@@ -44,7 +44,7 @@ The result is guesswork, and surprise charges at pickup. LandedTT gives one neut
 ### In scope for v1.0
 
 - Comparison of 13 verified T&T Miami skybox couriers.
-- Inputs: item value (USD), weight (lb), product category (12 categories plus custom rates), destination (Trinidad or Tobago), Aeropost pre-alert status, and USD→TTD exchange rate.
+- Inputs: item value (USD), weight (lb), product category (14 categories plus custom rates), destination (Trinidad or Tobago), Aeropost pre-alert status, and USD→TTD exchange rate.
 - Per-courier breakdown: freight, fuel surcharge, fees, CIF, duty, OPT, VAT, Tobago fees, and estimated landed total in USD and TTD.
 - Ranking by estimated landed total, with unrankable couriers listed separately and explained.
 - Courier directory and side-by-side compare table, including unpublished fields shown as **Not published**.

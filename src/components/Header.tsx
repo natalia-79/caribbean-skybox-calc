@@ -1,7 +1,17 @@
+export type Section = 'calculator' | 'directory' | 'compare' | 'faq' | 'about'
+
 interface HeaderProps {
-  section: 'calculator' | 'directory' | 'compare'
-  onNavigate: (section: 'calculator' | 'directory' | 'compare') => void
+  section: Section
+  onNavigate: (section: Section) => void
 }
+
+const TABS: Array<{ id: Section; label: string }> = [
+  { id: 'calculator', label: 'Calculator' },
+  { id: 'directory', label: 'Couriers' },
+  { id: 'compare', label: 'Compare' },
+  { id: 'faq', label: 'FAQ' },
+  { id: 'about', label: 'About' },
+]
 
 export function Header({ section, onNavigate }: HeaderProps) {
   return (
@@ -17,24 +27,17 @@ export function Header({ section, onNavigate }: HeaderProps) {
           </span>
         </a>
         <nav className="nav" aria-label="Primary">
-          <button
-            className={section === 'calculator' ? 'active' : ''}
-            onClick={() => onNavigate('calculator')}
-          >
-            Calculator
-          </button>
-          <button
-            className={section === 'directory' ? 'active' : ''}
-            onClick={() => onNavigate('directory')}
-          >
-            Directory
-          </button>
-          <button
-            className={section === 'compare' ? 'active' : ''}
-            onClick={() => onNavigate('compare')}
-          >
-            Compare
-          </button>
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              className={section === tab.id ? 'active' : ''}
+              aria-current={section === tab.id ? 'true' : undefined}
+              onClick={() => onNavigate(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
         </nav>
       </div>
     </header>

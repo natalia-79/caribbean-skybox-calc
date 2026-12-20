@@ -6,7 +6,7 @@ This roadmap describes what has shipped and what is planned next. Dates are targ
 
 Live at https://natalia-79.github.io/caribbean-skybox-calc/
 
-- [x] Verified dataset of 13 Trinidad & Tobago Miami skybox couriers, tax rules, 12 product categories, and the Central Bank USD/TTD rate (verified 2026-12-19)
+- [x] Verified dataset of 13 Trinidad & Tobago Miami skybox couriers, tax rules, 14 product categories, and the Central Bank USD/TTD rate (verified 2026-12-19)
 - [x] Landed-cost calculator with freight, fuel surcharge, fees, CIF, duty, 7% OPT, and 12.5% VAT
 - [x] Courier-specific rate structures: flat per-pound, tiered per-pound, total-price tables, additional-pound rates, and 0.5 lb steps
 - [x] Ranking by estimated landed total, with eZone excluded while its rate unit is unconfirmed

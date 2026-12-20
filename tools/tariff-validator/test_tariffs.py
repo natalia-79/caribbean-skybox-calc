@@ -147,3 +147,35 @@ class CommandLineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExerciseCategoryTests(unittest.TestCase):
+    def categories(self) -> dict:
+        return {c["category"]: c for c in load()["categories"]}
+
+    def test_exercise_and_fitness_equipment_uses_published_other_rate(self) -> None:
+        category = self.categories()["Exercise & fitness equipment"]
+        self.assertEqual((category["duty_pct"], category["opt_pct"], category["vat_pct"]), (20, 7, 12.5))
+        self.assertIn("Treadmill", category["items"])
+
+    def test_waived_exercise_equipment_is_fully_exempt(self) -> None:
+        category = self.categories()["Exercise equipment (duty & tax waived)"]
+        self.assertEqual((category["duty_pct"], category["opt_pct"], category["vat_pct"]), (0, 0, 0))
+        self.assertIn("Dumb bells", category["items"])
+
+    def test_sql_seed_matches_dataset_categories(self) -> None:
+        seed = (DATASET_PATH.parents[2] / "db" / "seed.sql").read_text(encoding="utf-8")
+        for name, category in self.categories().items():
+            row = "('{0}', {1:g}, {2:g}, {3:g},".format(
+                name.replace("'", "''"), category["duty_pct"], category["opt_pct"], category["vat_pct"]
+            )
+            self.assertIn(row, seed, name)
+
+    def test_browser_public_and_go_datasets_are_identical(self) -> None:
+        root = DATASET_PATH.parents[2]
+        copies = [
+            root / "public" / "tt-skybox-data.json",
+            root / "services" / "rate-engine" / "internal" / "tariff" / "data" / "tt-skybox-data.json",
+        ]
+        for copy_path in copies:
+            self.assertEqual(copy_path.read_bytes().strip(), DATASET_PATH.read_bytes().strip(), str(copy_path))

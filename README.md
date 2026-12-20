@@ -30,6 +30,18 @@ LandedTT puts 13 verified T&T skybox couriers side by side for a given item valu
 - **Editable exchange rate.** The default USD→TTD rate is the Central Bank selling rate **6.7716**; couriers often apply their own commercial rate (around 6.80), so shoppers can change it.
 - **Estimates, not assessments.** Category duty rates are standard estimates from published government and courier tables. Customs assesses the final amount.
 
+## Using the calculator
+
+1. **Enter price & weight.** Type the item price in USD and the package weight in pounds.
+2. **Pick what you're buying.** Choose a category under **What are you ordering?**, or tap **Not sure?** to open the category helper, type an everyday item such as "dumbbells", "treadmill" or "sneakers", and tap **Use this category**.
+3. **Compare total cost in TTD.** Couriers are ranked cheapest first. The cheapest courier is marked with a **Cheapest** pill, and each card has a **See cost breakdown** toggle for freight, fees, duty, OPT and VAT.
+
+- **Clear** resets the calculator: price and weight are emptied, the category, island, pre-alert and exchange rate return to their defaults, and the results show a prompt until a price and weight are entered again.
+- **More options** keeps the pre-alert switch and the USD to TTD exchange rate tucked away until needed, so the main inputs fit on one screen.
+- **Exercise equipment.** _Exercise & fitness equipment_ (treadmills, exercise bikes, weight benches, yoga mats, resistance bands) uses 20% duty, 7% OPT and 12.5% VAT, matching "Exercise Equipment (Other)" in the courier-published government rate table. _Exercise equipment (duty & tax waived)_ covers items on the 2025 sporting equipment waiver, such as dumbbells, kettlebells, barbells, weight plates and foam rollers, at 0% duty, 0% OPT and 0% VAT.
+- **FAQ** answers common questions about landed cost, OPT, categories, volumetric weight, pre-alerts and why estimates can differ from a final invoice.
+- **About** introduces Natalia, the creator of LandedTT.
+
 ## Product documentation
 
 - [Product Requirements Document](docs/PRD.md) — problem, personas, scope, prioritization, data-integrity rules, KPIs, and user stories with acceptance criteria

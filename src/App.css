@@ -918,3 +918,717 @@ table a {
     font-size: 1.8rem;
   }
 }
+
+/* ---------- Clear button, category helper, compact calculator ---------- */
+.form-panel {
+  gap: 12px;
+}
+
+.form-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.form-head p {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+}
+
+.clear-button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 88px;
+  justify-content: center;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--red);
+  background: #fff5f5;
+  color: #9d0c24;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.clear-button:hover {
+  background: var(--red);
+  color: #fff;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.form-grid-basics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.category-block {
+  display: grid;
+  gap: 8px;
+}
+
+.category-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.category-label-row > label {
+  font-weight: 600;
+}
+
+.category-helper {
+  display: contents;
+}
+
+.helper-trigger {
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--teal);
+  background: #eef6f5;
+  color: var(--teal-dark);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.helper-applied {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--good);
+  font-weight: 600;
+}
+
+.helper-panel {
+  flex: 1 1 100%;
+  width: 100%;
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fbf8f1;
+}
+
+.helper-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.helper-chips .chip {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 0.88rem;
+}
+
+.helper-results {
+  display: grid;
+  gap: 8px;
+}
+
+.helper-match {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.helper-match.best {
+  border-color: var(--teal);
+}
+
+.helper-match-label {
+  margin: 0;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.helper-match-category {
+  font-family: Fraunces, Georgia, serif;
+  font-size: 1.1rem;
+}
+
+.helper-why {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.helper-match .tax-pills {
+  margin: 0;
+}
+
+.helper-use {
+  justify-self: start;
+}
+
+.dest-field {
+  display: grid;
+  gap: 6px;
+}
+
+.more-options {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fbf8f1;
+}
+
+.more-options summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  font-weight: 600;
+  list-style: none;
+}
+
+.more-options summary::-webkit-details-marker {
+  display: none;
+}
+
+.more-options summary::before {
+  content: '+';
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #eef6f5;
+  color: var(--teal-dark);
+}
+
+.more-options[open] summary::before {
+  content: '\2212';
+}
+
+.more-badge {
+  margin-left: auto;
+  font-size: 0.78rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff1d6;
+  color: var(--warn);
+}
+
+.more-body {
+  display: grid;
+  gap: 12px;
+  padding: 4px 14px 14px;
+}
+
+/* Sticky desktop calculator: never taller than the viewport, bottom always reachable. */
+@media (min-width: 901px) {
+  .form-panel {
+    top: 84px;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+
+/* Short laptop screens: tighten spacing so every essential fits. */
+@media (min-width: 901px) and (max-height: 820px) {
+  .form-panel {
+    gap: 9px;
+    padding: 14px 16px;
+  }
+
+  .form-panel input,
+  .form-panel select {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  .form-panel .chip {
+    min-height: 40px;
+    padding: 6px 12px;
+  }
+
+  .hero {
+    padding-top: 20px;
+  }
+}
+
+/* ---------- How it works ---------- */
+.how-it-works {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0;
+  margin: 18px 0 4px;
+}
+
+.how-it-works li {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px 8px 8px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+/* ---------- Results: cheapest highlight, breakdown toggle, empty state ---------- */
+.quote-card.best {
+  border-color: var(--teal);
+  box-shadow: 0 18px 40px rgba(15, 110, 107, 0.16);
+}
+
+.best-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 18px 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.cheapest-pill {
+  background: var(--good);
+  color: #fff;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+}
+
+.quote-card.best .quote-price strong {
+  font-size: 1.6rem;
+  color: var(--teal-dark);
+}
+
+.breakdown-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0 18px 12px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fbf8f1;
+  color: var(--teal-dark);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+  padding: clamp(32px, 6vw, 64px) 20px;
+  border: 2px dashed var(--line);
+  border-radius: 22px;
+  background: var(--paper);
+}
+
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: #eef6f5;
+  color: var(--teal-dark);
+  font-weight: 700;
+  font-family: Fraunces, Georgia, serif;
+}
+
+.empty-title {
+  margin: 0;
+  font-family: Fraunces, Georgia, serif;
+  font-size: clamp(1.15rem, 1rem + 0.6vw, 1.45rem);
+  max-width: 32ch;
+}
+
+.empty-state .hint {
+  margin: 0;
+  max-width: 44ch;
+}
+
+/* ---------- FAQ ---------- */
+.faq,
+.about {
+  padding: clamp(28px, 5vw, 56px) 0;
+}
+
+.faq-list {
+  display: grid;
+  gap: 12px;
+  max-width: 860px;
+}
+
+.faq-item {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+.faq-item.open {
+  border-color: var(--teal);
+}
+
+.faq-item h3 {
+  margin: 0;
+  font-family: Outfit, 'Segoe UI', sans-serif;
+}
+
+.faq-question {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 14px 18px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  font-weight: 600;
+  font-size: 1.02rem;
+  cursor: pointer;
+  border-radius: 18px;
+}
+
+.faq-icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #eef6f5;
+  color: var(--teal-dark);
+  font-size: 1.2rem;
+}
+
+.faq-answer {
+  padding: 0 18px 16px;
+  color: #2c3a45;
+  line-height: 1.6;
+}
+
+.faq-answer p,
+.faq-answer ol,
+.faq-answer ul {
+  margin: 0 0 10px;
+}
+
+.faq-answer li {
+  margin-bottom: 6px;
+}
+
+/* ---------- About ---------- */
+.about-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 22px;
+  max-width: 860px;
+  padding: clamp(20px, 3vw, 32px);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+}
+
+.about-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  background: var(--teal);
+  color: #fff;
+  font-family: Fraunces, Georgia, serif;
+  font-size: 2rem;
+}
+
+.about-body {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.about-body p {
+  margin: 0;
+  line-height: 1.6;
+  max-width: 66ch;
+}
+
+.about-handle {
+  font-weight: 600;
+  color: var(--teal-dark);
+}
+
+.about-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--teal);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+#faq,
+#about {
+  scroll-margin-top: 120px;
+}
+
+@media (max-width: 900px) {
+  .nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .nav button {
+    padding: 10px 4px;
+    font-size: 0.86rem;
+  }
+}
+
+@media (max-width: 599px) {
+  .about-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .how-it-works li {
+    flex: 1 1 100%;
+  }
+
+  .breakdown-toggle {
+    margin-left: 14px;
+  }
+
+  .best-banner {
+    padding-left: 14px;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 359px) {
+  .nav button {
+    font-size: 0.78rem;
+    padding: 8px 2px;
+  }
+
+  .form-grid-basics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Desktop: compact hero and calculator so every essential fits in one viewport ---------- */
+@media (min-width: 901px) {
+  .site-header .header-inner {
+    min-height: 60px;
+  }
+
+  .hero {
+    padding: 14px 0 2px;
+  }
+
+  .hero .eyebrow {
+    margin-bottom: 4px;
+  }
+
+  .hero h1 {
+    font-size: clamp(1.7rem, 2.5vw, 2.3rem);
+    max-width: none;
+  }
+
+  .hero .lede {
+    margin: 6px 0 0;
+    max-width: 90ch;
+    font-size: 0.98rem;
+  }
+
+  .how-it-works {
+    margin: 10px 0 2px;
+    gap: 8px;
+  }
+
+  .how-it-works li {
+    padding: 4px 14px 4px 5px;
+    font-size: 0.92rem;
+  }
+
+  .step-num {
+    width: 26px;
+    height: 26px;
+  }
+
+  .calc-layout {
+    grid-template-columns: minmax(400px, 440px) minmax(0, 1fr);
+    padding-top: 12px;
+  }
+
+  .form-panel {
+    gap: 10px;
+    padding: 16px 18px;
+  }
+
+  .form-head h2 {
+    font-size: 1.35rem;
+  }
+
+  .form-panel .weight-chips {
+    gap: 6px;
+  }
+
+  .form-panel .weight-chips .chip {
+    padding: 6px 12px;
+  }
+
+  .dest-field {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+  }
+
+  .dest-field .segmented button {
+    min-height: 42px;
+    padding: 6px 14px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .calc-layout {
+    grid-template-columns: minmax(420px, 460px) minmax(0, 1fr);
+  }
+}
+
+/* Short desktop viewports (e.g. 1280x720 laptops) */
+@media (min-width: 901px) and (max-height: 820px) {
+  .hero {
+    padding-top: 8px;
+  }
+
+  .hero h1 {
+    font-size: 1.7rem;
+  }
+
+  .hero .lede {
+    margin-top: 2px;
+    font-size: 0.92rem;
+  }
+
+  .how-it-works {
+    margin-top: 6px;
+  }
+
+  .calc-layout {
+    padding-top: 8px;
+  }
+
+  .form-panel {
+    gap: 7px;
+    padding: 12px 16px;
+  }
+
+  .form-head p {
+    display: none;
+  }
+
+  .form-panel label,
+  .form-panel fieldset {
+    gap: 4px;
+  }
+
+  .category-block {
+    gap: 6px;
+  }
+
+  .form-panel .note {
+    font-size: 0.8rem;
+    line-height: 1.35;
+  }
+}
+
+/* Short desktop viewports: keep the lede to one line and tighten the form a little more. */
+@media (min-width: 901px) and (max-height: 820px) {
+  .hero .lede {
+    max-width: none;
+    white-space: nowrap;
+    font-size: 0.86rem;
+  }
+
+  .form-panel {
+    gap: 6px;
+    padding: 10px 16px;
+  }
+
+  .form-panel .note {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+@media (min-width: 901px) and (max-height: 820px) {
+  .calc-layout {
+    padding-top: 4px;
+  }
+
+  .form-panel input,
+  .form-panel select {
+    min-height: 42px;
+  }
+}
+
+/* Desktop: category notes stay on one line (full text on hover) so the form never grows past the viewport. */
+@media (min-width: 901px) {
+  .form-panel .note {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (min-width: 901px) {
+  .category-block .note,
+  .category-block .tax-pills {
+    margin: 0;
+  }
+}

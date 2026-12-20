@@ -923,6 +923,47 @@
       ],
       "confidence": "courier-published government rate table",
       "source": "Caribbean Airlines Jetpak government rates feed (https://jetpak.caribbean-airlines.com/cjp/get_gov_rates), cross-checked with First Class Couriers https://firstclasscourierstt.com/rates/"
+    },
+    {
+      "category": "Exercise & fitness equipment",
+      "duty_pct": 20,
+      "opt_pct": 7,
+      "vat_pct": 12.5,
+      "items": [
+        "Exercise Equipment (Other)",
+        "Sporting Equipment (Other)",
+        "Treadmill",
+        "Exercise Bike",
+        "Elliptical",
+        "Weight Bench",
+        "Yoga Mat",
+        "Resistance Bands",
+        "Exercise Equipment Part"
+      ],
+      "note": "Dumbbells, kettlebells, barbells, weight plates and foam rollers are duty & tax waived; choose “Exercise equipment (duty & tax waived)”.",
+      "confidence": "courier-published government rate table",
+      "source": "Caribbean Airlines Jetpak government rates feed (https://jetpak.caribbean-airlines.com/cjp/get_gov_rates), 'Exercise Equipment (Other)' and 'Sporting Equipment (Other)'"
+    },
+    {
+      "category": "Exercise equipment (duty & tax waived)",
+      "duty_pct": 0,
+      "opt_pct": 0,
+      "vat_pct": 0,
+      "items": [
+        "Exercise Equipment (Listed Under Legal Notice)",
+        "Sporting Equipment (Listed Under Legal Notice)",
+        "Gymnastic Equipment",
+        "Dumb bells",
+        "Bar bells",
+        "Kettlebells",
+        "Weight plates",
+        "Foam rollers",
+        "Skipping ropes",
+        "Punch bags"
+      ],
+      "note": "For sporting and exercise equipment on the 2025 waiver (Legal Notices Nos. 249–251 of 2024).",
+      "confidence": "courier-published government rate table; matches Ministry of Finance media release on the sporting equipment waiver",
+      "source": "Caribbean Airlines Jetpak government rates feed (https://jetpak.caribbean-airlines.com/cjp/get_gov_rates); Ministry of Finance media release, 2 January 2025 (https://www.finance.gov.tt/wp-content/uploads/2025/01/Press-Release-Waiver-of-Duty-and-Taxes-on-EV-Chargers-EV-Parts-and-Sporting-Equipment.pdf)"
     }
   ],
   "fx_rate": {
