@@ -30,3 +30,4 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .venv/
+public/og-preview.png

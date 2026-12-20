@@ -30,6 +30,17 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Render social preview image
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 scripts/render_og_preview.py public/og-preview.png
+          python3 -c "from PIL import Image; im = Image.open('public/og-preview.png'); assert im.size == (1200, 630), im.size; print('og-preview.png', im.size)"
+
       - name: Build for GitHub Pages
         run: npm run build
         env:
