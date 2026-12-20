@@ -608,3 +608,313 @@ td small {
   font-size: 0.85rem;
   opacity: 0.75;
 }
+
+/* ---------- Responsive refresh ---------- */
+
+.wrap {
+  width: min(1180px, calc(100% - clamp(20px, 5vw, 64px)));
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+}
+
+h1,
+h2,
+h3,
+p,
+li,
+dd,
+.quote-price small {
+  overflow-wrap: anywhere;
+}
+
+.hero {
+  padding: clamp(22px, 4vw, 44px) 0 clamp(6px, 1.5vw, 14px);
+}
+
+.hero h1 {
+  font-size: clamp(1.9rem, 1.2rem + 3.2vw, 3.6rem);
+  max-width: 20ch;
+}
+
+.lede {
+  font-size: clamp(1rem, 0.95rem + 0.3vw, 1.15rem);
+}
+
+.panel-head h2,
+.section-head h2,
+.results-head h2 {
+  font-size: clamp(1.35rem, 1.15rem + 0.8vw, 1.7rem);
+}
+
+.calc-layout {
+  gap: clamp(16px, 2vw, 26px);
+  padding: clamp(12px, 2vw, 20px) 0 clamp(32px, 5vw, 52px);
+}
+
+.form-panel {
+  padding: clamp(16px, 2.4vw, 22px);
+  min-width: 0;
+}
+
+.results,
+.quote-card,
+.dir-card {
+  min-width: 0;
+}
+
+.form-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.form-grid > * {
+  min-width: 0;
+}
+
+input,
+select {
+  min-height: 48px;
+  font-size: 16px;
+}
+
+.nav button,
+.chip,
+.segmented button,
+.ghost,
+.primary {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.segmented {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.segmented button {
+  flex: 1 1 auto;
+}
+
+.quote-links a,
+.dir-card .quote-links a,
+table a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 2px;
+}
+
+.quote-links {
+  gap: 4px 18px;
+}
+
+.brand {
+  min-height: 44px;
+}
+
+.toggle input {
+  width: 24px;
+  height: 24px;
+}
+
+.mobile-bar {
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.mobile-bar.is-hidden {
+  opacity: 0;
+  transform: translateY(140%);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-bar {
+    transition: none;
+  }
+}
+
+/* Larger phones and tablets: pair short fields side by side while the form is full width. */
+@media (min-width: 380px) and (max-width: 1023px) {
+  .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .form-grid-category > label,
+  .form-grid-category > .note,
+  .form-grid-category > .triple,
+  .form-grid > .dest-field,
+  .form-grid > .toggle {
+    grid-column: 1 / -1;
+  }
+
+  .form-grid-category > .tax-pills {
+    align-self: center;
+    margin: 0;
+  }
+
+  .form-grid-fx {
+    align-items: end;
+  }
+
+  .fx-chips {
+    padding-bottom: 2px;
+  }
+}
+
+@media (min-width: 380px) and (max-width: 639px) {
+  .form-grid-fx > label,
+  .form-grid-fx > .fx-chips {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .dir-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .footer-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Tablet: keep the courier name and total on one line in each quote card. */
+@media (min-width: 600px) and (max-width: 900px) {
+  .quote-summary {
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .quote-price {
+    grid-column: auto;
+    text-align: right;
+  }
+}
+
+/* Desktop: two-column calculator with a wider form column on large screens. */
+@media (min-width: 901px) {
+  .calc-layout {
+    grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1200px) {
+  .calc-layout {
+    grid-template-columns: minmax(340px, 380px) minmax(0, 1fr);
+  }
+}
+
+/* Phones: compact header, tighter cards, full-width actions. */
+@media (max-width: 900px) {
+  .header-inner {
+    padding: 8px 0 10px;
+    gap: 8px;
+  }
+
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+
+  .mobile-bar {
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  .mobile-bar strong {
+    max-width: min(210px, 52vw);
+  }
+
+  .mobile-bar b {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 599px) {
+  .quote-summary {
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .breakdown,
+  .quote-links {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .break-row {
+    gap: 10px;
+  }
+
+  .break-row > div:first-child {
+    min-width: 0;
+  }
+
+  .break-amt {
+    flex-shrink: 0;
+  }
+
+  .winner {
+    min-width: 0;
+  }
+
+  .results-head {
+    gap: 12px;
+  }
+
+  .dir-card {
+    padding: 16px;
+  }
+
+  .form-actions > * {
+    flex: 1 1 140px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 359px) {
+  .wrap {
+    width: calc(100% - 16px);
+  }
+
+  .form-panel,
+  .dir-card {
+    padding: 14px;
+  }
+
+  .nav button {
+    padding: 8px 4px;
+    font-size: 0.86rem;
+  }
+
+  .rank {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+  }
+
+  .quote-summary {
+    grid-template-columns: 36px minmax(0, 1fr);
+    padding: 12px;
+  }
+
+  .chip {
+    padding: 8px 12px;
+  }
+
+  .hero h1 {
+    font-size: 1.8rem;
+  }
+}

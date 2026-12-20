@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CalculatorForm } from './components/CalculatorForm'
 import { CompareTable } from './components/CompareTable'
 import { Directory } from './components/Directory'
@@ -19,6 +19,10 @@ export default function App() {
   )
   const [section, setSection] = useState<Section>('calculator')
   const [copied, setCopied] = useState(false)
+  // The floating mobile summary would otherwise cover the package form on phones,
+  // so it only appears once the form has scrolled out of view.
+  const [formInView, setFormInView] = useState(true)
+  const layoutRef = useRef<HTMLElement>(null)
   const browserResult = useMemo(() => compareCouriers(inputs), [inputs])
   const [apiResult, setApiResult] = useState<ComparisonResult | null>(null)
   const result = apiResult ?? browserResult
@@ -36,6 +40,19 @@ export default function App() {
       window.clearTimeout(timer)
     }
   }, [inputs])
+  useEffect(() => {
+    const form = layoutRef.current?.querySelector('.form-panel')
+    if (!form || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      ([entry]) => setFormInView(entry?.isIntersecting ?? false),
+      {
+        rootMargin: '0px 0px -72px 0px',
+      },
+    )
+    observer.observe(form)
+    return () => observer.disconnect()
+  }, [])
+
   const winner = result.ranked.find((quote) => !quote.incomplete) ?? result.ranked[0]
 
   useEffect(() => {
@@ -65,14 +82,14 @@ export default function App() {
       <main>
         <section className="hero wrap" id="calculator">
           <p className="eyebrow">Trinidad & Tobago · verified 19 Dec 2026</p>
-          <h1>Compare skybox couriers and see the real landed cost.</h1>
+          <h1>Compare T&amp;T skybox shipping costs in seconds.</h1>
           <p className="lede">
-            Rank Miami skybox options by estimated total in TTD and USD, using published courier
-            rates and the official CIF, Duty, Online Purchase Tax, and VAT formulas.
+            Rank 13 Trinidad &amp; Tobago skybox couriers by total landed cost in TTD and USD —
+            freight, customs duty, 7% OPT, and VAT included — before you order.
           </p>
         </section>
 
-        <section className="calc-layout wrap">
+        <section className="calc-layout wrap" ref={layoutRef}>
           <CalculatorForm
             inputs={inputs}
             onChange={setInputs}
@@ -92,7 +109,10 @@ export default function App() {
         <CompareTable />
       </main>
       {winner ? (
-        <div className="mobile-bar">
+        <div
+          className={formInView ? 'mobile-bar is-hidden' : 'mobile-bar'}
+          aria-hidden={formInView}
+        >
           <div>
             <small>Lowest complete published total</small>
             <strong>{winner.officialName}</strong>
