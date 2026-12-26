@@ -50,7 +50,7 @@ LandedTT puts 13 verified T&T skybox couriers side by side for a given item valu
 
 LandedTT is a Trinidad & Tobago skybox rate comparison and landed-cost calculator. Shoppers enter an item value, package weight, item category and destination, and LandedTT ranks Miami skybox couriers by estimated landed cost in TTD and USD using published courier rates and the official CIF, Duty, Online Purchase Tax and VAT formulas.
 
-The repository contains the React + TypeScript web app, a Go rate engine that serves the same calculation over HTTP, Python tooling that audits the tariff dataset, a Rust tariff matcher for customs classification and manifest estimates, a PostgreSQL schema for tariffs and quote history, and Docker and Kubernetes deployment configuration.
+The repository contains the React + TypeScript web app, a Go rate engine that serves the same calculation over HTTP, Python tooling that audits the tariff dataset, a Rust tariff matcher for customs classification and manifest estimates, a Python FX audit service for exchange-rate snapshots, batch shipment landed-cost audits and indicative C82 declaration summaries, a PostgreSQL schema for tariffs and quote history, and Docker and Kubernetes deployment configuration.
 
 The single source of truth is [`src/data/tt-skybox-data.json`](src/data/tt-skybox-data.json), verified on **2026-12-19**. Rates, fees, transit times, and URLs come from that file. Unpublished fields stay `null` and are shown as **Not published**. The Go service embeds a copy of the same file, and a Go test fails if the two copies diverge.
 
@@ -77,9 +77,10 @@ flowchart LR
 | UI             | `src/components/`, `src/App.tsx`                                      | Calculator, directory, compare table, shareable URL state                    |
 | Rate engine    | `services/rate-engine/`                                               | Go HTTP API for courier quotes, comparisons, health and Prometheus metrics   |
 | Tariff matcher | `services/tariff-matcher/`                                            | Rust HTTP API and CLI for customs classification, manifest estimates and base-freight comparison |
+| FX audit       | `services/fx-audit/`                                                  | Python HTTP API and CLI for USD/TTD snapshots, batch landed-cost audits and C82 summaries |
 | Data tooling   | `scripts/`, `tools/tariff-validator/`                                 | Dataset audit, tariff schedule validation and courier freight benchmarks     |
 | Database       | `db/`                                                                 | PostgreSQL schema and seed for couriers, rate tiers, fees, taxes, FX, quotes |
-| Containers     | `Dockerfile`, `services/rate-engine/Dockerfile`, `services/tariff-matcher/Dockerfile`, `docker-compose.yml` | Nginx web image, distroless Go and Rust images, local stack |
+| Containers     | `Dockerfile`, `services/rate-engine/Dockerfile`, `services/tariff-matcher/Dockerfile`, `services/fx-audit/Dockerfile`, `docker-compose.yml` | Nginx web image, distroless Go and Rust images, Python FX audit image, local stack |
 | Cluster        | `deploy/k8s/`                                                         | Kustomize base with staging and production overlays                          |
 | Automation     | `.github/workflows/ci.yml`, `Makefile`, `scripts/dev.*`               | CI pipeline and developer workflows                                          |
 
@@ -230,6 +231,76 @@ make rust-test
 
 Deployment: `services/tariff-matcher/Dockerfile` builds a release binary and runs it on `distroless/cc:nonroot` as UID 65532, with the binary's `--healthcheck` flag for `HEALTHCHECK`. The `tariff-matcher` Compose service publishes port 8082. `deploy/k8s/base` adds a ConfigMap, Deployment, Service and NetworkPolicy for it. `db/tariff_classification.sql` stores the classification terms, aliases and indicative HS headings, the `tariff_classification_rates` view, and a `tariff_manifest_lines` table for reviewed manifests.
 
+## FX audit (Python)
+
+`services/fx-audit/` is a Python 3 HTTP API and CLI that records the USD/TTD reference snapshot, audits a batch of skybox shipments against the T&T customs formula, and produces an indicative C82 declaration summary. It uses only the Python standard library.
+
+The reference snapshot is the Central Bank daily rate for **2026-12-18**: buying **6.7359**, selling **6.7716**. The selling rate is the LandedTT default assessment rate. Courier commercial rates recorded at verification are Swiftbox 6.80, Jet Box 6.80 and Trinebox 6.7999. A supplied courier rate is placed in one of these bands: below buying, inside the Central Bank spread, at the selling rate, between selling and the commercial band, within the commercial band, or above the commercial band.
+
+Each shipment line is valued on CIF (item cost + insurance + freight), converted to TTD, and assessed as duty, 7% Online Purchase Tax and 12.5% VAT using the same category rates as the calculator. Declared duty, OPT, VAT or total taxes are compared with the recomputed amounts. Dimensions use volumetric weight `L × W × H / 139`, and the chargeable weight is the greater of actual and volumetric weight. Tobago lines note that local delivery fees sit outside the customs assessment. The C82 summary groups the audited lines by customs category. It is a review worksheet, not a lodged declaration.
+
+| Method | Path | Description |
+| ------ | ---- | ----------- |
+| `GET` | `/healthz` | Liveness |
+| `GET` | `/readyz` | Readiness, with the category count |
+| `GET` | `/metrics` | Prometheus text metrics |
+| `GET` | `/api/v1/fx/snapshot` | USD/TTD buying and selling rates, courier commercial rates and bands |
+| `GET` | `/api/v1/fx/bands` | Band list, or classify `fx_rate` |
+| `GET` | `/api/v1/categories` | The 14 customs categories with duty, OPT and VAT rates |
+| `POST` | `/api/v1/audit` | Audit a JSON batch; `?format=csv` returns line results as CSV |
+| `POST` | `/api/v1/audit/csv` | Audit a CSV batch (`shipment_ref,category,item_value_usd,...`) |
+| `POST` | `/api/v1/declarations/c82` | Indicative C82 summary from JSON or CSV |
+| `POST` | `/api/v1/declarations/c82/csv` | Indicative C82 summary as CSV |
+
+A batch request takes `shipments` and optional `batch_ref`, `assessment_fx_rate` and `tolerance_ttd` (default 0.05). Each shipment needs `shipment_ref`, `category` and `item_value_usd`. Optional fields are `description`, `quantity`, `freight_usd`, `insurance_usd`, `weight_lb`, dimensions, `destination`, the courier `fx_rate`, and declared duty, OPT, VAT or total taxes. Lines that need attention are marked `review`.
+
+```bash
+# Reference snapshot and a courier rate band
+curl -s http://localhost:8083/api/v1/fx/snapshot
+curl -s 'http://localhost:8083/api/v1/fx/bands?fx_rate=6.80'
+
+# Audit a JSON batch
+curl -s -X POST http://localhost:8083/api/v1/audit \
+  -H 'Content-Type: application/json' \
+  -d '{"shipments":[{"shipment_ref":"SBX-1001","category":"Clothing / apparel","item_value_usd":80,"freight_usd":20}]}'
+
+# Audit a CSV batch and get CSV back
+curl -s -X POST 'http://localhost:8083/api/v1/audit/csv?format=csv' \
+  --data-binary @services/fx-audit/tests/testdata/shipments.csv
+
+# Indicative C82 summary
+curl -s -X POST http://localhost:8083/api/v1/declarations/c82 \
+  --data-binary @services/fx-audit/tests/testdata/shipments.csv
+```
+
+CLI:
+
+```bash
+python3 -m fx_audit snapshot
+python3 -m fx_audit band 6.80
+python3 -m fx_audit audit tests/testdata/shipments.csv --format csv
+python3 -m fx_audit c82 tests/testdata/shipments.csv
+python3 -m fx_audit categories
+```
+
+`audit` and `c82` exit with status 1 when any line is marked for review, and 2 when the input is invalid.
+
+| Variable | Default | Description |
+| -------- | ------- | ----------- |
+| `PORT` | `8083` | Listen port |
+| `FX_AUDIT_ADDR` | unset | Full listen address, overrides `PORT` |
+| `CORS_ALLOWED_ORIGINS` | `*` | Comma-separated allowed origins |
+
+Run and test locally (requires Python 3.11 or newer):
+
+```bash
+./scripts/fx-audit.sh test        # scripts\fx-audit.bat test on Windows
+./scripts/fx-audit.sh serve       # HTTP API on http://localhost:8083
+make fx-test
+```
+
+Deployment: `services/fx-audit/Dockerfile` runs the service on `python:3.13-slim` as UID 65532, with `python -m fx_audit --healthcheck` for `HEALTHCHECK`. The `fx-audit` Compose service publishes port 8083. `deploy/k8s/base` adds a ConfigMap, Deployment, Service and NetworkPolicy for it. `db/fx_audit.sql` stores the FX snapshot, courier commercial rates, rate bands, audited shipment batches and lines, and indicative C82 category summaries.
+
 ## Local development
 
 ```bash
@@ -237,12 +308,12 @@ npm ci
 make dev            # or ./scripts/dev.sh (macOS/Linux), scripts\dev.bat (Windows)
 ```
 
-The dev script starts the Go rate engine on port 8081 and the Vite dev server on [http://localhost:5173](http://localhost:5173), which proxies `/api` to the rate engine. Without Go installed, only the web app starts and calculations run in the browser. Start the tariff matcher separately with `./scripts/tariff-matcher.sh serve` (port 8082).
+The dev script starts the Go rate engine on port 8081 and the Vite dev server on [http://localhost:5173](http://localhost:5173), which proxies `/api` to the rate engine. Without Go installed, only the web app starts and calculations run in the browser. Start the tariff matcher separately with `./scripts/tariff-matcher.sh serve` (port 8082). Start the FX audit service with `./scripts/fx-audit.sh serve` (port 8083).
 
 ### Docker Compose
 
 ```bash
-docker compose up --build            # web, rate-engine, tariff-matcher, postgres
+docker compose up --build            # web, rate-engine, tariff-matcher, fx-audit, postgres
 docker compose --profile monitoring up --build   # also starts Prometheus on :9090
 docker compose down
 ```
@@ -250,9 +321,10 @@ docker compose down
 - Web app: [http://localhost:8080](http://localhost:8080)
 - Rate engine: [http://localhost:8081](http://localhost:8081)
 - Tariff matcher: [http://localhost:8082](http://localhost:8082)
-- PostgreSQL is initialised from `db/schema.sql`, `db/seed.sql` and `db/tariff_classification.sql` on first start.
+- FX audit: [http://localhost:8083](http://localhost:8083)
+- PostgreSQL is initialised from `db/schema.sql`, `db/seed.sql`, `db/tariff_classification.sql` and `db/fx_audit.sql` on first start.
 
-Override `WEB_PORT`, `RATE_ENGINE_PORT`, `TARIFF_MATCHER_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` through the environment.
+Override `WEB_PORT`, `RATE_ENGINE_PORT`, `TARIFF_MATCHER_PORT`, `FX_AUDIT_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` through the environment.
 
 The web image builds the Vite bundle and serves it from unprivileged Nginx, which reverse-proxies `/api/` to `RATE_ENGINE_UPSTREAM` (default `rate-engine:8081`). The rate engine image is a multi-stage build that produces a static binary on `distroless/static:nonroot`, runs as UID 65532 with a read-only filesystem, and uses the binary's `-healthcheck` flag for `HEALTHCHECK`.
 
@@ -293,10 +365,16 @@ psql "$DATABASE_URL" -f db/tariff_classification.sql
 
 `db/tariff_classification.sql` runs after the seed. It adds `tariff_classification_terms` (everyday item names and synonyms with their customs category, item-specific rates and indicative HS heading), the `tariff_classification_rates` view and `tariff_manifest_lines`, and can be re-run safely.
 
+```bash
+psql "$DATABASE_URL" -f db/fx_audit.sql
+```
+
+`db/fx_audit.sql` runs after the classification reference data. It adds the FX snapshot and courier commercial rates, FX rate bands, shipment audit batches and lines, indicative C82 declaration summaries, and the `fx_audit_reference` view, and can be re-run safely.
+
 ## Testing and validation
 
 ```bash
-make test              # Vitest + Go tests (race detector) + Rust tariff matcher tests + Python tariff validator tests
+make test              # Vitest + Go tests (race detector) + Rust tariff matcher tests + Python FX audit tests + Python tariff validator tests
 make lint              # ESLint, gofmt check, go vet
 make validate-data     # Python dataset audit
 make validate-tariffs  # Tariff schedule validation and courier freight benchmark
@@ -309,6 +387,7 @@ Direct commands:
 npm run typecheck && npm run lint && npm test && npm run build
 (cd services/rate-engine && go vet ./... && go test -race ./...)
 (cd services/tariff-matcher && cargo test --locked)
+(cd services/fx-audit && python3 -m unittest discover -s tests -v)
 python3 scripts/validate_data.py
 python3 tools/tariff-validator/validate_tariffs.py --benchmark
 python3 -m pytest -q tools/tariff-validator
@@ -323,9 +402,10 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 - **web**: typecheck, lint, Vitest, production build
 - **rate-engine**: `gofmt` check, `go vet`, `go test -race`, build
 - **tariff-matcher**: `cargo test --locked`, release build and CLI smoke test
+- **fx-audit**: `python -m unittest discover -s tests -v` and CLI smoke test
 - **tariffs**: dataset audit, tariff validation and benchmark, pytest
-- **database**: loads the schema, seed and classification reference data twice into PostgreSQL 17 and verifies quote history writes
-- **containers**: builds all three images and smoke-tests the Compose stack through the Nginx proxy and the tariff matcher port
+- **database**: loads the schema, seed, classification reference data and FX audit schema twice into PostgreSQL 17 and verifies quote history writes
+- **containers**: builds all four images and smoke-tests the Compose stack through the Nginx proxy, the tariff matcher port and the FX audit port
 - **manifests**: builds each Kustomize overlay and validates it with kubeconform
 
 ## Make targets
@@ -342,6 +422,8 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 | `make go-build`             | Build the rate engine binary into `bin/`               |
 | `make rust-test`            | Run the Rust tariff matcher tests                      |
 | `make rust-run`             | Start the tariff matcher API on port 8082              |
+| `make fx-test`              | Run the Python FX audit tests                          |
+| `make fx-run`               | Start the FX audit API on port 8083                    |
 | `make db-check`             | Load schema and seed twice into `DATABASE_URL`         |
 | `make docker-build`         | Build the web and rate engine images                   |
 | `make docker-up`            | Start the Compose stack                                |
@@ -358,13 +440,14 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 ├── public/                   Static assets and dataset copy
 ├── services/rate-engine/     Go rate engine (cmd/server, internal/{api,calculator,store,tariff})
 ├── services/tariff-matcher/  Rust tariff matcher HTTP API and CLI
+├── services/fx-audit/        Python FX snapshot, batch landed-cost audit and C82 summary
 ├── tools/tariff-validator/   Python tariff validator, benchmark and tests
-├── scripts/                  Dataset audit CLI, dev.sh, dev.bat and tariff-matcher.sh/.bat
-├── db/                       schema.sql, seed.sql and tariff_classification.sql
+├── scripts/                  Dataset audit CLI, dev scripts, tariff-matcher and fx-audit helpers
+├── db/                       schema.sql, seed.sql, tariff_classification.sql and fx_audit.sql
 ├── deploy/k8s/               Kustomize base and staging/production overlays
 ├── deploy/prometheus/        Prometheus scrape configuration for Compose
 ├── Dockerfile                Web image (Vite build + unprivileged Nginx)
 ├── nginx.conf                Nginx template with /api/ reverse proxy
-├── docker-compose.yml        web, rate-engine, tariff-matcher, postgres, optional prometheus
+├── docker-compose.yml        web, rate-engine, tariff-matcher, fx-audit, postgres, optional prometheus
 └── .github/workflows/ci.yml  CI pipeline
 ```
