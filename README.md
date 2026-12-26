@@ -50,7 +50,7 @@ LandedTT puts 13 verified T&T skybox couriers side by side for a given item valu
 
 LandedTT is a Trinidad & Tobago skybox rate comparison and landed-cost calculator. Shoppers enter an item value, package weight, item category and destination, and LandedTT ranks Miami skybox couriers by estimated landed cost in TTD and USD using published courier rates and the official CIF, Duty, Online Purchase Tax and VAT formulas.
 
-The repository contains the React + TypeScript web app, a Go rate engine that serves the same calculation over HTTP, Python tooling that audits the tariff dataset, a PostgreSQL schema for tariffs and quote history, and Docker and Kubernetes deployment configuration.
+The repository contains the React + TypeScript web app, a Go rate engine that serves the same calculation over HTTP, Python tooling that audits the tariff dataset, a Rust tariff matcher for customs classification and manifest estimates, a PostgreSQL schema for tariffs and quote history, and Docker and Kubernetes deployment configuration.
 
 The single source of truth is [`src/data/tt-skybox-data.json`](src/data/tt-skybox-data.json), verified on **2026-12-19**. Rates, fees, transit times, and URLs come from that file. Unpublished fields stay `null` and are shown as **Not published**. The Go service embeds a copy of the same file, and a Go test fails if the two copies diverge.
 
@@ -76,9 +76,10 @@ flowchart LR
 | Browser engine | `src/engine/`                                                         | Pure TypeScript customs, freight, fees, ranking; used when the API is absent |
 | UI             | `src/components/`, `src/App.tsx`                                      | Calculator, directory, compare table, shareable URL state                    |
 | Rate engine    | `services/rate-engine/`                                               | Go HTTP API for courier quotes, comparisons, health and Prometheus metrics   |
+| Tariff matcher | `services/tariff-matcher/`                                            | Rust HTTP API and CLI for customs classification, manifest estimates and base-freight comparison |
 | Data tooling   | `scripts/`, `tools/tariff-validator/`                                 | Dataset audit, tariff schedule validation and courier freight benchmarks     |
 | Database       | `db/`                                                                 | PostgreSQL schema and seed for couriers, rate tiers, fees, taxes, FX, quotes |
-| Containers     | `Dockerfile`, `services/rate-engine/Dockerfile`, `docker-compose.yml` | Nginx web image, distroless Go image, local stack                            |
+| Containers     | `Dockerfile`, `services/rate-engine/Dockerfile`, `services/tariff-matcher/Dockerfile`, `docker-compose.yml` | Nginx web image, distroless Go and Rust images, local stack |
 | Cluster        | `deploy/k8s/`                                                         | Kustomize base with staging and production overlays                          |
 | Automation     | `.github/workflows/ci.yml`, `Makefile`, `scripts/dev.*`               | CI pipeline and developer workflows                                          |
 
@@ -169,6 +170,66 @@ Invalid input returns `400` with an `{"error": "..."}` body; an unknown courier 
 
 The service logs structured JSON with `log/slog` and shuts down gracefully.
 
+## Tariff matcher (Rust)
+
+`services/tariff-matcher/` is a Rust HTTP API and CLI that turns an everyday item description into a T&T customs category, estimates customs charges for a whole shipment manifest, and compares base air freight across the 12 ranked skybox couriers. It uses the same catalogue and scoring as the browser **Not sure?** category helper, so both give the same category for the same description, including the split between _Exercise & fitness equipment_ and _Exercise equipment (duty & tax waived)_.
+
+The service depends only on the Rust standard library plus `serde`/`serde_json`, and keeps its catalogue compiled in.
+
+| Method | Path                            | Description                                                                   |
+| ------ | ------------------------------- | ----------------------------------------------------------------------------- |
+| `GET`  | `/healthz`                      | Liveness                                                                      |
+| `GET`  | `/readyz`                       | Readiness, with the catalogue entry count                                     |
+| `GET`  | `/metrics`                      | Prometheus text metrics                                                       |
+| `GET`  | `/api/v1/tariff/categories`     | The 14 customs categories with duty, OPT, VAT, indicative HS hint and examples |
+| `GET`  | `/api/v1/tariff/classify`       | Classify `description` (or `q`); optional `limit` (1–10, default 3)            |
+| `POST` | `/api/v1/tariff/classify`       | `{ "description": "dumbbells", "limit": 3 }`                                   |
+| `POST` | `/api/v1/tariff/manifest`       | Estimate a JSON manifest; `?format=csv` returns line results as CSV            |
+| `POST` | `/api/v1/tariff/manifest/csv`   | Estimate a CSV manifest (`description,value_usd,weight_lb,quantity,category`)  |
+
+Each match returns the matched item, category, duty/OPT/VAT, a `custom` flag when the item has its own published rate (strollers, smart watches, exercise equipment parts), a score and confidence, the explanation shown to shoppers, and an indicative HS heading. HS hints are guidance only, not a customs ruling.
+
+A manifest request takes `items` (each with `description`, `value_usd`, optional `weight_lb`, `quantity` and explicit `category`), plus optional `package_weight_lb`, `fx_rate`, `freight_usd` and `compare_couriers`. Freight is the supplied amount or, by default, the cheapest published base freight for the package weight. It is shared across lines by weight when every line has a weight, otherwise by value. Each line's taxes follow the CIF, duty, OPT and VAT formula. Lines that cannot be classified are reported and left out of the tax totals. Courier figures are base air freight only: fuel surcharges, handling, brokerage, insurance and Tobago fees are excluded, so use the rate engine for full landed-cost quotes.
+
+```bash
+# Classify a description
+curl -s 'http://localhost:8082/api/v1/tariff/classify?description=kettlebells'
+
+# Estimate a manifest
+curl -s -X POST http://localhost:8082/api/v1/tariff/manifest \
+  -H 'Content-Type: application/json' \
+  -d '{"items":[{"description":"dumbbells","value_usd":45,"weight_lb":8},{"description":"yoga mat","value_usd":20,"weight_lb":2}]}'
+
+# Estimate a CSV manifest and get CSV back
+curl -s -X POST http://localhost:8082/api/v1/tariff/manifest/csv \
+  --data-binary @items.csv
+```
+
+CLI:
+
+```bash
+tariff-matcher classify "resistance bands"
+tariff-matcher manifest items.csv --format csv
+tariff-matcher manifest items.json --fx 6.80 --weight 12
+tariff-matcher categories
+```
+
+| Variable               | Default | Description                           |
+| ---------------------- | ------- | ------------------------------------- |
+| `PORT`                 | `8082`  | Listen port                           |
+| `TARIFF_MATCHER_ADDR`  | unset   | Full listen address, overrides `PORT` |
+| `CORS_ALLOWED_ORIGINS` | `*`     | Comma-separated allowed origins       |
+
+Run and test locally (requires Rust 1.75 or newer):
+
+```bash
+./scripts/tariff-matcher.sh test        # scripts\tariff-matcher.bat test on Windows
+./scripts/tariff-matcher.sh serve       # HTTP API on http://localhost:8082
+make rust-test
+```
+
+Deployment: `services/tariff-matcher/Dockerfile` builds a release binary and runs it on `distroless/cc:nonroot` as UID 65532, with the binary's `--healthcheck` flag for `HEALTHCHECK`. The `tariff-matcher` Compose service publishes port 8082. `deploy/k8s/base` adds a ConfigMap, Deployment, Service and NetworkPolicy for it. `db/tariff_classification.sql` stores the classification terms, aliases and indicative HS headings, the `tariff_classification_rates` view, and a `tariff_manifest_lines` table for reviewed manifests.
+
 ## Local development
 
 ```bash
@@ -176,21 +237,22 @@ npm ci
 make dev            # or ./scripts/dev.sh (macOS/Linux), scripts\dev.bat (Windows)
 ```
 
-The dev script starts the Go rate engine on port 8081 and the Vite dev server on [http://localhost:5173](http://localhost:5173), which proxies `/api` to the rate engine. Without Go installed, only the web app starts and calculations run in the browser.
+The dev script starts the Go rate engine on port 8081 and the Vite dev server on [http://localhost:5173](http://localhost:5173), which proxies `/api` to the rate engine. Without Go installed, only the web app starts and calculations run in the browser. Start the tariff matcher separately with `./scripts/tariff-matcher.sh serve` (port 8082).
 
 ### Docker Compose
 
 ```bash
-docker compose up --build            # web, rate-engine, postgres
+docker compose up --build            # web, rate-engine, tariff-matcher, postgres
 docker compose --profile monitoring up --build   # also starts Prometheus on :9090
 docker compose down
 ```
 
 - Web app: [http://localhost:8080](http://localhost:8080)
 - Rate engine: [http://localhost:8081](http://localhost:8081)
-- PostgreSQL is initialised from `db/schema.sql` and `db/seed.sql` on first start.
+- Tariff matcher: [http://localhost:8082](http://localhost:8082)
+- PostgreSQL is initialised from `db/schema.sql`, `db/seed.sql` and `db/tariff_classification.sql` on first start.
 
-Override `WEB_PORT`, `RATE_ENGINE_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` through the environment.
+Override `WEB_PORT`, `RATE_ENGINE_PORT`, `TARIFF_MATCHER_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` through the environment.
 
 The web image builds the Vite bundle and serves it from unprivileged Nginx, which reverse-proxies `/api/` to `RATE_ENGINE_UPSTREAM` (default `rate-engine:8081`). The rate engine image is a multi-stage build that produces a static binary on `distroless/static:nonroot`, runs as UID 65532 with a read-only filesystem, and uses the binary's `-healthcheck` flag for `HEALTHCHECK`.
 
@@ -225,10 +287,16 @@ psql "$DATABASE_URL" -f db/schema.sql -f db/seed.sql
 
 `db/schema.sql` creates `couriers`, `courier_rate_tiers`, `courier_fees`, `tax_categories`, `fx_rates` and `quote_history`, plus the `recent_best_quotes` view. `db/seed.sql` loads the verified dataset and can be re-run safely.
 
+```bash
+psql "$DATABASE_URL" -f db/tariff_classification.sql
+```
+
+`db/tariff_classification.sql` runs after the seed. It adds `tariff_classification_terms` (everyday item names and synonyms with their customs category, item-specific rates and indicative HS heading), the `tariff_classification_rates` view and `tariff_manifest_lines`, and can be re-run safely.
+
 ## Testing and validation
 
 ```bash
-make test              # Vitest + Go tests (race detector) + Python tariff validator tests
+make test              # Vitest + Go tests (race detector) + Rust tariff matcher tests + Python tariff validator tests
 make lint              # ESLint, gofmt check, go vet
 make validate-data     # Python dataset audit
 make validate-tariffs  # Tariff schedule validation and courier freight benchmark
@@ -240,6 +308,7 @@ Direct commands:
 ```bash
 npm run typecheck && npm run lint && npm test && npm run build
 (cd services/rate-engine && go vet ./... && go test -race ./...)
+(cd services/tariff-matcher && cargo test --locked)
 python3 scripts/validate_data.py
 python3 tools/tariff-validator/validate_tariffs.py --benchmark
 python3 -m pytest -q tools/tariff-validator
@@ -253,9 +322,10 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 
 - **web**: typecheck, lint, Vitest, production build
 - **rate-engine**: `gofmt` check, `go vet`, `go test -race`, build
+- **tariff-matcher**: `cargo test --locked`, release build and CLI smoke test
 - **tariffs**: dataset audit, tariff validation and benchmark, pytest
-- **database**: loads the schema and seed twice into PostgreSQL 17 and verifies quote history writes
-- **containers**: builds both images and smoke-tests the Compose stack through the Nginx proxy
+- **database**: loads the schema, seed and classification reference data twice into PostgreSQL 17 and verifies quote history writes
+- **containers**: builds all three images and smoke-tests the Compose stack through the Nginx proxy and the tariff matcher port
 - **manifests**: builds each Kustomize overlay and validates it with kubeconform
 
 ## Make targets
@@ -270,6 +340,8 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 | `make validate-tariffs`     | Validate tariff schedules and print courier benchmarks |
 | `make build`                | Typecheck and create the production bundle             |
 | `make go-build`             | Build the rate engine binary into `bin/`               |
+| `make rust-test`            | Run the Rust tariff matcher tests                      |
+| `make rust-run`             | Start the tariff matcher API on port 8082              |
 | `make db-check`             | Load schema and seed twice into `DATABASE_URL`         |
 | `make docker-build`         | Build the web and rate engine images                   |
 | `make docker-up`            | Start the Compose stack                                |
@@ -285,13 +357,14 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 ├── src/                      React + TypeScript app and browser calculation engine
 ├── public/                   Static assets and dataset copy
 ├── services/rate-engine/     Go rate engine (cmd/server, internal/{api,calculator,store,tariff})
+├── services/tariff-matcher/  Rust tariff matcher HTTP API and CLI
 ├── tools/tariff-validator/   Python tariff validator, benchmark and tests
-├── scripts/                  Dataset audit CLI, dev.sh and dev.bat
-├── db/                       schema.sql and seed.sql
+├── scripts/                  Dataset audit CLI, dev.sh, dev.bat and tariff-matcher.sh/.bat
+├── db/                       schema.sql, seed.sql and tariff_classification.sql
 ├── deploy/k8s/               Kustomize base and staging/production overlays
 ├── deploy/prometheus/        Prometheus scrape configuration for Compose
 ├── Dockerfile                Web image (Vite build + unprivileged Nginx)
 ├── nginx.conf                Nginx template with /api/ reverse proxy
-├── docker-compose.yml        web, rate-engine, postgres, optional prometheus
+├── docker-compose.yml        web, rate-engine, tariff-matcher, postgres, optional prometheus
 └── .github/workflows/ci.yml  CI pipeline
 ```
