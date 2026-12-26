@@ -1,0 +1,5 @@
+shipment_ref,description,category,quantity,item_value_usd,freight_usd,insurance_usd,weight_lb,length_in,width_in,height_in,destination,fx_rate,declared_duty_ttd,declared_opt_ttd,declared_vat_ttd,declared_taxes_ttd
+SBX-1001,Cotton shirts,Clothing / apparel,2,80.00,20.00,0,2,,,,trinidad,6.7716,135.43,47.40,107.50,290.33
+SBX-1002,Laptop,Laptops / computers,1,650.00,35.00,0,6,,,,trinidad,,,,,
+SBX-1003,Running shoes,Footwear / shoes,1,90.00,18.00,2.00,3,24,18,12,tobago,6.80,,,,
+SBX-1004,Face cream,Cosmetics / skincare,1,40.00,8.00,0,1,,,,trinidad,6.80,,,,10.00
