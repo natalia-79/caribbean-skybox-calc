@@ -4,11 +4,12 @@
 
 COMPOSE ?= $(shell docker compose version >/dev/null 2>&1 && echo "docker compose" || echo "docker-compose")
 GO_DIR  := services/rate-engine
+RUST_DIR := services/tariff-matcher
 PY      ?= python3
 KUSTOMIZE ?= $(shell command -v kustomize >/dev/null 2>&1 && echo kustomize || echo "kubectl kustomize")
 
 .PHONY: install dev test lint typecheck validate-data validate-tariffs build preview format \
-        go-test go-vet go-build go-run py-test db-check \
+        go-test go-vet go-build go-run rust-test rust-build rust-run py-test db-check \
         docker docker-build docker-up docker-down docker-logs \
         k8s-validate k8s-build k8s-apply-staging k8s-apply-production ci
 
@@ -19,7 +20,7 @@ install:
 dev:
 	./scripts/dev.sh
 
-test: go-test py-test
+test: go-test rust-test py-test
 	npm test
 
 lint: go-vet
@@ -56,16 +57,26 @@ go-build:
 go-run:
 	cd $(GO_DIR) && go run ./cmd/server
 
+rust-test:
+	cd $(RUST_DIR) && cargo test --locked
+
+rust-build:
+	cd $(RUST_DIR) && cargo build --release --locked
+
+rust-run:
+	./scripts/tariff-matcher.sh serve
+
 py-test:
 	cd tools/tariff-validator && $(PY) -m pytest -q
 
 # Loads db/schema.sql and db/seed.sql twice to confirm the seed is idempotent.
 db-check:
-	psql "$${DATABASE_URL:?set DATABASE_URL}" -v ON_ERROR_STOP=1 -f db/schema.sql -f db/seed.sql -f db/seed.sql
+	psql "${DATABASE_URL:?set DATABASE_URL}" -v ON_ERROR_STOP=1 -f db/schema.sql -f db/seed.sql -f db/tariff_classification.sql -f db/seed.sql -f db/tariff_classification.sql
 
 docker-build:
 	docker build -t landedtt-web:local -f Dockerfile .
 	docker build -t landedtt-rate-engine:local -f $(GO_DIR)/Dockerfile .
+	docker build -t landedtt-tariff-matcher:local -f $(RUST_DIR)/Dockerfile .
 
 docker: docker-build
 

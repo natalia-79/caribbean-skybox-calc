@@ -69,6 +69,41 @@ jobs:
       - name: Build
         run: CGO_ENABLED=0 go build -trimpath ./...
 
+  tariff-matcher:
+    name: Tariff matcher (Rust)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/tariff-matcher
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            services/tariff-matcher/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('services/tariff-matcher/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: CLI smoke test
+        run: |
+          ./target/release/tariff-matcher classify dumbbells | grep -q 'duty & tax waived'
+          printf 'description,value_usd,weight_lb\nsneakers,80,2\n' > /tmp/manifest.csv
+          ./target/release/tariff-matcher manifest /tmp/manifest.csv --format csv | grep -q 'Footwear / shoes'
+
   tariffs:
     name: Tariff validation (Python)
     runs-on: ubuntu-latest
@@ -121,7 +156,7 @@ jobs:
 
       - name: Load schema and seed (twice, to confirm idempotency)
         working-directory: .
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql -f db/seed.sql -f db/seed.sql
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql -f db/seed.sql -f db/tariff_classification.sql -f db/seed.sql -f db/tariff_classification.sql
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -159,6 +194,17 @@ jobs:
           cache-from: type=gha,scope=rate-engine
           cache-to: type=gha,mode=max,scope=rate-engine
 
+      - name: Build tariff matcher image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/tariff-matcher/Dockerfile
+          push: false
+          load: true
+          tags: landedtt-tariff-matcher:ci
+          cache-from: type=gha,scope=tariff-matcher
+          cache-to: type=gha,mode=max,scope=tariff-matcher
+
       - name: Build web image
         uses: docker/build-push-action@v6
         with:
@@ -177,6 +223,8 @@ jobs:
           curl -fsS -X POST localhost:8080/api/v1/compare -H 'Content-Type: application/json' \
             -d '{"item_value_usd":80,"weight_lb":2,"category":"Clothing / apparel"}' \
             | grep -q '"best"'
+          curl -fsS localhost:8082/healthz | grep -q '"ok"'
+          curl -fsS 'localhost:8082/api/v1/tariff/classify?description=yoga%20mat' | grep -q 'Exercise & fitness equipment'
           docker compose down -v
 
   manifests:
@@ -206,3 +254,4 @@ jobs:
         run: |
           docker compose config -q
           bash -n scripts/dev.sh
+          bash -n scripts/tariff-matcher.sh

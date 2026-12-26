@@ -96,3 +96,32 @@ spec:
       ports:
         - protocol: TCP
           port: 5432
+---
+# Tariff matcher accepts traffic from web pods and Prometheus. It is stateless
+# and needs no egress beyond DNS (allowed for every pod above).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tariff-matcher
+  labels:
+    app.kubernetes.io/name: tariff-matcher
+    app.kubernetes.io/part-of: landedtt
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: tariff-matcher
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: web
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 8082

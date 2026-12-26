@@ -37,6 +37,22 @@ services:
     networks: [landedtt]
     restart: unless-stopped
 
+  tariff-matcher:
+    build:
+      context: .
+      dockerfile: services/tariff-matcher/Dockerfile
+    image: landedtt-tariff-matcher:local
+    ports:
+      - '${TARIFF_MATCHER_PORT:-8082}:8082'
+    environment:
+      PORT: '8082'
+      CORS_ALLOWED_ORIGINS: '${CORS_ALLOWED_ORIGINS:-*}'
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    networks: [landedtt]
+    restart: unless-stopped
+
   postgres:
     image: postgres:17-alpine
     environment:
@@ -46,6 +62,7 @@ services:
     volumes:
       - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./db/tariff_classification.sql:/docker-entrypoint-initdb.d/03-tariff-classification.sql:ro
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-landedtt} -d ${POSTGRES_DB:-landedtt}']
