@@ -104,6 +104,40 @@ jobs:
           printf 'description,value_usd,weight_lb\nsneakers,80,2\n' > /tmp/manifest.csv
           ./target/release/tariff-matcher manifest /tmp/manifest.csv --format csv | grep -q 'Footwear / shoes'
 
+
+  fx-audit:
+    name: FX audit (Python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/fx-audit
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Unit and HTTP tests
+        run: python -m unittest discover -s tests -v
+
+      - name: CLI smoke test
+        run: |
+          python -m fx_audit snapshot | grep -q '6.7716'
+          python -m fx_audit band 6.80 | grep -q 'commercial'
+          set +e
+          python -m fx_audit audit tests/testdata/shipments.csv --format csv > /tmp/fx-audit.csv
+          audit_status=$?
+          python -m fx_audit c82 tests/testdata/shipments.csv --format csv > /tmp/fx-c82.csv
+          c82_status=$?
+          set -e
+          test "$audit_status" -eq 0 -o "$audit_status" -eq 1
+          test "$c82_status" -eq 0 -o "$c82_status" -eq 1
+          grep -q 'SBX-1001' /tmp/fx-audit.csv
+          grep -q 'TOTAL' /tmp/fx-c82.csv
+
   tariffs:
     name: Tariff validation (Python)
     runs-on: ubuntu-latest
@@ -156,7 +190,7 @@ jobs:
 
       - name: Load schema and seed (twice, to confirm idempotency)
         working-directory: .
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql -f db/seed.sql -f db/tariff_classification.sql -f db/seed.sql -f db/tariff_classification.sql
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql -f db/seed.sql -f db/tariff_classification.sql -f db/fx_audit.sql -f db/seed.sql -f db/tariff_classification.sql -f db/fx_audit.sql
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -205,6 +239,17 @@ jobs:
           cache-from: type=gha,scope=tariff-matcher
           cache-to: type=gha,mode=max,scope=tariff-matcher
 
+      - name: Build FX audit image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/fx-audit/Dockerfile
+          push: false
+          load: true
+          tags: landedtt-fx-audit:ci
+          cache-from: type=gha,scope=fx-audit
+          cache-to: type=gha,mode=max,scope=fx-audit
+
       - name: Build web image
         uses: docker/build-push-action@v6
         with:
@@ -225,6 +270,8 @@ jobs:
             | grep -q '"best"'
           curl -fsS localhost:8082/healthz | grep -q '"ok"'
           curl -fsS 'localhost:8082/api/v1/tariff/classify?description=yoga%20mat' | grep -q 'Exercise & fitness equipment'
+          curl -fsS localhost:8083/healthz | grep -q '"ok"'
+          curl -fsS localhost:8083/api/v1/fx/snapshot | grep -q '6.7716'
           docker compose down -v
 
   manifests:
@@ -255,3 +302,4 @@ jobs:
           docker compose config -q
           bash -n scripts/dev.sh
           bash -n scripts/tariff-matcher.sh
+          bash -n scripts/fx-audit.sh
