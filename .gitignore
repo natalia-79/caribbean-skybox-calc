@@ -23,6 +23,7 @@ coverage
 *.ntvs*
 *.njsproj
 *.sln
+!services/freight-quotes/FreightQuotes.sln
 *.sw?
 bin/
 *.exe
@@ -32,3 +33,6 @@ __pycache__/
 .venv/
 public/og-preview.png
 target/
+obj/
+*.user
+TestResults/

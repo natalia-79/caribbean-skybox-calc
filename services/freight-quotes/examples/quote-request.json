@@ -1,0 +1,11 @@
+{
+  "origin": "Miami",
+  "destination": "trinidad",
+  "mode": "all",
+  "insure": true,
+  "landed_cost": { "duty_pct": 20 },
+  "parcels": [
+    { "ref": "A", "length": 50, "width": 40, "height": 30, "weight": 4, "declared_value_usd": 120 },
+    { "ref": "B", "length": 16, "width": 12, "height": 10, "dimension_unit": "in", "weight": 6, "weight_unit": "lb", "declared_value_usd": 60 }
+  ]
+}

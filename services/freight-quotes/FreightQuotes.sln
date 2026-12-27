@@ -1,0 +1,36 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{2BDD22E6-5495-47FE-B9CC-220B3D83D359}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FreightQuotes", "src\FreightQuotes\FreightQuotes.csproj", "{CD7E4A92-702E-4F24-A8E4-5FDC8020A398}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{1D56192D-745D-4F10-B33A-B7454AB32A36}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FreightQuotes.Tests", "tests\FreightQuotes.Tests\FreightQuotes.Tests.csproj", "{B730775E-7EC0-44DA-9728-00200A54EF49}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{CD7E4A92-702E-4F24-A8E4-5FDC8020A398}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CD7E4A92-702E-4F24-A8E4-5FDC8020A398}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CD7E4A92-702E-4F24-A8E4-5FDC8020A398}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CD7E4A92-702E-4F24-A8E4-5FDC8020A398}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B730775E-7EC0-44DA-9728-00200A54EF49}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B730775E-7EC0-44DA-9728-00200A54EF49}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B730775E-7EC0-44DA-9728-00200A54EF49}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B730775E-7EC0-44DA-9728-00200A54EF49}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{CD7E4A92-702E-4F24-A8E4-5FDC8020A398} = {2BDD22E6-5495-47FE-B9CC-220B3D83D359}
+		{B730775E-7EC0-44DA-9728-00200A54EF49} = {1D56192D-745D-4F10-B33A-B7454AB32A36}
+	EndGlobalSection
+EndGlobal

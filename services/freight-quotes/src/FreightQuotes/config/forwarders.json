@@ -1,0 +1,166 @@
+{
+  "rates_label": "example",
+  "disclaimer": "Example rate cards for comparison only. Figures are realistic in shape but are not any forwarder's published tariff; confirm current rates with the forwarder before booking.",
+  "default_fx_usd_ttd": 6.7716,
+  "forwarders": [
+    {
+      "id": "gulfstream-cargo",
+      "name": "Gulfstream Cargo (example)",
+      "origins": ["miami", "fort lauderdale"],
+      "rate_cards": [
+        {
+          "mode": "air",
+          "billing_unit": "lb",
+          "dim_divisor": 139,
+          "rounding_increment": 1,
+          "minimum_charge": 12.00,
+          "fuel_surcharge_pct": 15.0,
+          "handling_fee": 4.50,
+          "consolidation_fee": 3.00,
+          "insurance_pct": 1.5,
+          "insurance_minimum": 2.00,
+          "transit_days_min": 3,
+          "transit_days_max": 6,
+          "tiers": [
+            { "up_to": 5, "rate_per_unit": 4.75 },
+            { "up_to": 20, "rate_per_unit": 4.10 },
+            { "up_to": 50, "rate_per_unit": 3.65 },
+            { "up_to": null, "rate_per_unit": 3.30 }
+          ]
+        },
+        {
+          "mode": "sea",
+          "billing_unit": "lb",
+          "dim_divisor": 166,
+          "rounding_increment": 1,
+          "minimum_charge": 25.00,
+          "fuel_surcharge_pct": 6.0,
+          "handling_fee": 7.50,
+          "consolidation_fee": 5.00,
+          "insurance_pct": 2.0,
+          "insurance_minimum": 3.00,
+          "transit_days_min": 14,
+          "transit_days_max": 28,
+          "tiers": [
+            { "up_to": 50, "rate_per_unit": 1.45 },
+            { "up_to": 200, "rate_per_unit": 1.20 },
+            { "up_to": null, "rate_per_unit": 1.05 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "island-link-freight",
+      "name": "Island Link Freight (example)",
+      "origins": ["miami"],
+      "rate_cards": [
+        {
+          "mode": "air",
+          "billing_unit": "lb",
+          "dim_divisor": 166,
+          "rounding_increment": 0.5,
+          "minimum_charge": 10.00,
+          "fuel_surcharge_pct": 12.5,
+          "handling_fee": 6.00,
+          "consolidation_fee": 2.50,
+          "insurance_pct": 1.25,
+          "insurance_minimum": 2.50,
+          "transit_days_min": 4,
+          "transit_days_max": 7,
+          "tiers": [
+            { "up_to": 10, "rate_per_unit": 4.40 },
+            { "up_to": 30, "rate_per_unit": 3.90 },
+            { "up_to": null, "rate_per_unit": 3.45 }
+          ]
+        },
+        {
+          "mode": "sea",
+          "billing_unit": "lb",
+          "dim_divisor": 166,
+          "rounding_increment": 1,
+          "minimum_charge": 20.00,
+          "fuel_surcharge_pct": 5.0,
+          "handling_fee": 9.00,
+          "consolidation_fee": 4.00,
+          "insurance_pct": 1.75,
+          "insurance_minimum": 3.00,
+          "transit_days_min": 18,
+          "transit_days_max": 30,
+          "tiers": [
+            { "up_to": 100, "rate_per_unit": 1.35 },
+            { "up_to": null, "rate_per_unit": 1.10 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "caroni-consolidators",
+      "name": "Caroni Consolidators (example)",
+      "origins": ["miami", "new york"],
+      "rate_cards": [
+        {
+          "mode": "air",
+          "billing_unit": "kg",
+          "dim_divisor": 5000,
+          "rounding_increment": 0.5,
+          "minimum_charge": 14.00,
+          "fuel_surcharge_pct": 17.0,
+          "handling_fee": 3.75,
+          "consolidation_fee": 3.50,
+          "insurance_pct": 1.5,
+          "insurance_minimum": 2.00,
+          "transit_days_min": 3,
+          "transit_days_max": 5,
+          "tiers": [
+            { "up_to": 5, "rate_per_unit": 9.60 },
+            { "up_to": 20, "rate_per_unit": 8.40 },
+            { "up_to": null, "rate_per_unit": 7.50 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tradewind-ocean",
+      "name": "Tradewind Ocean & Air (example)",
+      "origins": ["miami", "houston"],
+      "rate_cards": [
+        {
+          "mode": "air",
+          "billing_unit": "kg",
+          "dim_divisor": 6000,
+          "rounding_increment": 1,
+          "minimum_charge": 16.00,
+          "fuel_surcharge_pct": 14.0,
+          "handling_fee": 5.00,
+          "consolidation_fee": 4.00,
+          "insurance_pct": 1.0,
+          "insurance_minimum": 1.50,
+          "transit_days_min": 5,
+          "transit_days_max": 8,
+          "tiers": [
+            { "up_to": 10, "rate_per_unit": 9.10 },
+            { "up_to": null, "rate_per_unit": 7.80 }
+          ]
+        },
+        {
+          "mode": "sea",
+          "billing_unit": "kg",
+          "dim_divisor": 6000,
+          "rounding_increment": 1,
+          "minimum_charge": 22.00,
+          "fuel_surcharge_pct": 4.0,
+          "handling_fee": 8.00,
+          "consolidation_fee": 6.00,
+          "insurance_pct": 1.5,
+          "insurance_minimum": 2.50,
+          "transit_days_min": 21,
+          "transit_days_max": 35,
+          "tiers": [
+            { "up_to": 100, "rate_per_unit": 2.60 },
+            { "up_to": null, "rate_per_unit": 2.20 }
+          ]
+        }
+      ]
+    }
+  ]
+}
