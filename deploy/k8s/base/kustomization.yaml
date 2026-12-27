@@ -17,6 +17,9 @@ resources:
   - freight-quotes-configmap.yaml
   - freight-quotes-deployment.yaml
   - freight-quotes-service.yaml
+  - landed-quote-gateway-configmap.yaml
+  - landed-quote-gateway-deployment.yaml
+  - landed-quote-gateway-service.yaml
   - web-deployment.yaml
   - web-service.yaml
   - ingress.yaml

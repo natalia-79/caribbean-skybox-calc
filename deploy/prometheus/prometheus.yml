@@ -6,3 +6,7 @@ scrape_configs:
     metrics_path: /metrics
     static_configs:
       - targets: ['rate-engine:8081']
+  - job_name: landedtt-landed-quote-gateway
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['landed-quote-gateway:8085']

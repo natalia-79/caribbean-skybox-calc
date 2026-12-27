@@ -13,6 +13,14 @@ spec:
     - host: landedtt.example
       http:
         paths:
+          # Aggregated landed quotes from the Kotlin gateway.
+          - path: /v1/landed-quote
+            pathType: Exact
+            backend:
+              service:
+                name: landed-quote-gateway
+                port:
+                  number: 8085
           # The web container proxies /api/ to the rate engine service, so a
           # single backend keeps browser and API on the same origin.
           - path: /

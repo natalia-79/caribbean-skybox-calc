@@ -85,6 +85,37 @@ services:
     networks: [landedtt]
     restart: unless-stopped
 
+  landed-quote-gateway:
+    build:
+      context: .
+      dockerfile: services/landed-quote-gateway/Dockerfile
+    image: landedtt-landed-quote-gateway:local
+    ports:
+      - '${LANDED_QUOTE_GATEWAY_PORT:-8085}:8085'
+    environment:
+      PORT: '8085'
+      RATE_ENGINE_URL: http://rate-engine:8081
+      TARIFF_MATCHER_URL: http://tariff-matcher:8082
+      FX_AUDIT_URL: http://fx-audit:8083
+      FREIGHT_QUOTES_URL: http://freight-quotes:8084
+      UPSTREAM_TIMEOUT_MS: '${UPSTREAM_TIMEOUT_MS:-4000}'
+      CORS_ALLOWED_ORIGINS: '${CORS_ALLOWED_ORIGINS:-*}'
+      APP_VERSION: '${APP_VERSION:-local}'
+    depends_on:
+      rate-engine:
+        condition: service_started
+      tariff-matcher:
+        condition: service_started
+      fx-audit:
+        condition: service_started
+      freight-quotes:
+        condition: service_started
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    networks: [landedtt]
+    restart: unless-stopped
+
   postgres:
     image: postgres:17-alpine
     environment:

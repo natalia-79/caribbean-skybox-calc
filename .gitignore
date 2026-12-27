@@ -36,3 +36,8 @@ target/
 obj/
 *.user
 TestResults/
+
+# Gradle
+.gradle/
+.kotlin/
+services/landed-quote-gateway/build/

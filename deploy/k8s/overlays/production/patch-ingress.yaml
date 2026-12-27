@@ -14,6 +14,13 @@ spec:
     - host: landedtt.example
       http:
         paths:
+          - path: /v1/landed-quote
+            pathType: Exact
+            backend:
+              service:
+                name: landed-quote-gateway
+                port:
+                  number: 8085
           - path: /
             pathType: Prefix
             backend:
@@ -24,6 +31,13 @@ spec:
     - host: www.landedtt.example
       http:
         paths:
+          - path: /v1/landed-quote
+            pathType: Exact
+            backend:
+              service:
+                name: landed-quote-gateway
+                port:
+                  number: 8085
           - path: /
             pathType: Prefix
             backend:

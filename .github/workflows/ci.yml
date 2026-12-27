@@ -173,6 +173,40 @@ jobs:
           set -e
           test "$invalid_status" -eq 2
 
+  landed-quote-gateway:
+    name: Landed quote gateway (Kotlin)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/landed-quote-gateway
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build and test
+        run: gradle --no-daemon test installDist
+
+      - name: Smoke test
+        run: |
+          build/install/landed-quote-gateway/bin/landed-quote-gateway &
+          sleep 5
+          curl -fsS localhost:8085/healthz | grep -q 'landed-quote-gateway'
+          build/install/landed-quote-gateway/bin/landed-quote-gateway --healthcheck
+          code=$(curl -s -o /tmp/invalid.json -w '%{http_code}' -X POST localhost:8085/v1/landed-quote             -H 'Content-Type: application/json' -d '{"item_value_usd":10,"weight_lb":1}')
+          test "$code" = "400"
+          grep -q 'description or category is required' /tmp/invalid.json
+
   tariffs:
     name: Tariff validation (Python)
     runs-on: ubuntu-latest
@@ -296,6 +330,17 @@ jobs:
           cache-from: type=gha,scope=freight-quotes
           cache-to: type=gha,mode=max,scope=freight-quotes
 
+      - name: Build landed quote gateway image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/landed-quote-gateway/Dockerfile
+          push: false
+          load: true
+          tags: landedtt-landed-quote-gateway:ci
+          cache-from: type=gha,scope=landed-quote-gateway
+          cache-to: type=gha,mode=max,scope=landed-quote-gateway
+
       - name: Build web image
         uses: docker/build-push-action@v6
         with:
@@ -322,6 +367,13 @@ jobs:
           curl -fsS -X POST localhost:8084/api/v1/freight/quotes -H 'Content-Type: application/json' \
             -d '{"parcels":[{"length":50,"width":40,"height":30,"weight":4,"declared_value_usd":120}]}' \
             | grep -q '"cheapest_forwarder_id"'
+          curl -fsS localhost:8085/healthz | grep -q 'landed-quote-gateway'
+          curl -fsS localhost:8085/readyz | grep -q '"ready"'
+          curl -fsS -X POST localhost:8085/v1/landed-quote -H 'Content-Type: application/json' \
+            -d '{"description":"dumbbells","item_value_usd":45,"weight_lb":8,"fx_rate":6.8}' \
+            | tee /tmp/landed-quote.json | grep -q '"category":"Exercise equipment (duty & tax waived)"'
+          grep -q '"cheapest_forwarder_id"' /tmp/landed-quote.json
+          grep -q '"assessment_fx_rate"' /tmp/landed-quote.json
           docker compose down -v
 
   manifests:
@@ -354,3 +406,4 @@ jobs:
           bash -n scripts/tariff-matcher.sh
           bash -n scripts/fx-audit.sh
           bash -n scripts/freight-quotes.sh
+          bash -n scripts/landed-quote-gateway.sh

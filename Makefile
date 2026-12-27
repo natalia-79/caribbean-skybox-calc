@@ -7,12 +7,14 @@ GO_DIR  := services/rate-engine
 RUST_DIR := services/tariff-matcher
 FX_DIR   := services/fx-audit
 FREIGHT_DIR := services/freight-quotes
+GATEWAY_DIR := services/landed-quote-gateway
+GRADLE ?= gradle
 DOTNET  ?= dotnet
 PY      ?= python3
 KUSTOMIZE ?= $(shell command -v kustomize >/dev/null 2>&1 && echo kustomize || echo "kubectl kustomize")
 
 .PHONY: install dev test lint typecheck validate-data validate-tariffs build preview format \
-        go-test go-vet go-build go-run rust-test rust-build rust-run fx-test fx-run freight-test freight-run py-test db-check \
+        go-test go-vet go-build go-run rust-test rust-build rust-run fx-test fx-run freight-test freight-run gateway-test gateway-run py-test db-check \
         docker docker-build docker-up docker-down docker-logs \
         k8s-validate k8s-build k8s-apply-staging k8s-apply-production ci
 
@@ -23,7 +25,7 @@ install:
 dev:
 	./scripts/dev.sh
 
-test: go-test rust-test fx-test freight-test py-test
+test: go-test rust-test fx-test freight-test gateway-test py-test
 	npm test
 
 lint: go-vet
@@ -81,6 +83,12 @@ freight-test:
 freight-run:
 	./scripts/freight-quotes.sh serve
 
+gateway-test:
+	cd $(GATEWAY_DIR) && $(GRADLE) --no-daemon test
+
+gateway-run:
+	./scripts/landed-quote-gateway.sh serve
+
 py-test:
 	cd tools/tariff-validator && $(PY) -m pytest -q
 
@@ -94,6 +102,7 @@ docker-build:
 	docker build -t landedtt-tariff-matcher:local -f $(RUST_DIR)/Dockerfile .
 	docker build -t landedtt-fx-audit:local -f $(FX_DIR)/Dockerfile .
 	docker build -t landedtt-freight-quotes:local -f $(FREIGHT_DIR)/Dockerfile .
+	docker build -t landedtt-landed-quote-gateway:local -f $(GATEWAY_DIR)/Dockerfile .
 
 docker: docker-build
 

@@ -7,7 +7,7 @@ import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'node_modules', 'coverage'],
+    ignores: ['dist', 'node_modules', 'coverage', 'services/landed-quote-gateway/build', 'services/landed-quote-gateway/.gradle'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
