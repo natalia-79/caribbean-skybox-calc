@@ -79,6 +79,7 @@ flowchart LR
 | Tariff matcher | `services/tariff-matcher/`                                            | Rust HTTP API and CLI for customs classification, manifest estimates and base-freight comparison |
 | FX audit       | `services/fx-audit/`                                                  | Python HTTP API and CLI for USD/TTD snapshots, batch landed-cost audits and C82 summaries |
 | Freight quotes | `services/freight-quotes/`                                            | C# / .NET 8 HTTP API and CLI for forwarder quotes, volumetric weight and consolidation savings |
+| Landed quote gateway | `services/landed-quote-gateway/`                                | Kotlin HTTP API that aggregates classification, courier quotes, FX audit and forwarder quotes into `POST /v1/landed-quote` |
 | Data tooling   | `scripts/`, `tools/tariff-validator/`                                 | Dataset audit, tariff schedule validation and courier freight benchmarks     |
 | Database       | `db/`                                                                 | PostgreSQL schema and seed for couriers, rate tiers, fees, taxes, FX, quotes |
 | Containers     | `Dockerfile`, `services/rate-engine/Dockerfile`, `services/tariff-matcher/Dockerfile`, `services/fx-audit/Dockerfile`, `docker-compose.yml` | Nginx web image, distroless Go and Rust images, Python FX audit image, local stack |
@@ -355,6 +356,69 @@ make freight-test
 
 Deployment: `services/freight-quotes/Dockerfile` is a multi-stage build that runs the xUnit tests, publishes the service and runs it on the ASP.NET Core 8 runtime as UID 65532, with `--healthcheck` for `HEALTHCHECK`. The `freight-quotes` Compose service publishes port 8084. `deploy/k8s/base` adds a ConfigMap, Deployment, Service and NetworkPolicy for it. `db/freight_quotes.sql` stores forwarders and their origins, rate cards and tiers, and quote requests with parcels and ranked results.
 
+## Landed quote gateway (Kotlin)
+
+`services/landed-quote-gateway/` is a Kotlin service on the JVM that gives API clients one call for a complete landed-cost quote. `POST /v1/landed-quote` accepts an item description or a customs category, the item value and the package weight, and combines the LandedTT services:
+
+1. **Tariff matcher (Rust)** classifies the description when no category is supplied, and reports the match, its confidence and alternatives. Items with their own published rate, such as strollers at 0% duty, are priced with those item-specific percentages.
+2. **Rate engine (Go)** ranks the skybox couriers by full landed cost for the chosen category, destination and exchange rate.
+3. **FX audit (Python)** reassesses the customs charges for the cheapest courier at the Central Bank rate and checks the exchange rate used, for example flagging a courier commercial rate.
+4. **Freight quotes (C#)** compares forwarder air and sea options for the same parcel, using the supplied dimensions when present.
+
+The rate engine result is required. The FX audit and freight quotes are supplementary: if either is unavailable, the quote is still returned with that section marked `unavailable` and a warning. An explicit `category` always takes precedence over the matcher, and a warning notes when the two differ.
+
+| Method | Path | Description |
+| ------ | ---- | ----------- |
+| `GET` | `/healthz` | Liveness |
+| `GET` | `/readyz` | Readiness: `ready`, `degraded` when an optional service is down, or `503` `unavailable` when the rate engine is down |
+| `GET` | `/metrics` | Prometheus text metrics |
+| `POST` | `/v1/landed-quote` | Aggregated landed-cost quote |
+
+Request fields:
+
+| Field | Required | Description |
+| ----- | -------- | ----------- |
+| `description` | one of `description` or `category` | Everyday item description, for example `dumbbells` |
+| `category` | one of `description` or `category` | Customs category name; overrides the matcher |
+| `item_value_usd` | yes | Invoice value in USD, 0 to 1,000,000 |
+| `weight_lb` | yes | Package weight in pounds, greater than 0 and at most 1000 |
+| `destination` | no | `trinidad` (default) or `tobago` |
+| `pre_alerted` | no | Whether the package was pre-alerted (default `true`) |
+| `fx_rate` | no | USD to TTD rate; defaults to the Central Bank selling rate |
+| `dimensions` | no | `{ "length_in": 24, "width_in": 18, "height_in": 12 }` for dimensional weight and forwarder quotes |
+| `include_forwarders` | no | Set `false` to skip forwarder quotes (default `true`) |
+| `forwarder_mode` | no | `all` (default), `air` or `sea` |
+
+```bash
+curl -s -X POST http://localhost:8085/v1/landed-quote \
+  -H 'Content-Type: application/json' \
+  -d '{"description":"stroller","item_value_usd":120,"weight_lb":15,"destination":"tobago",
+       "dimensions":{"length_in":30,"width_in":18,"height_in":14}}'
+```
+
+The response contains the normalised `request`, the `classification` (category, where it came from, the matcher suggestion and alternatives), the `customs_rates` applied, `couriers` (best, ranked and unranked, with customs breakdowns), the `fx_audit` assessment and findings, `freight_forwarders` with ranked options, and `warnings`. Invalid input returns `400`, a description that cannot be classified returns `422` with the instruction to pass a category, and an unavailable rate engine or tariff matcher returns `502`.
+
+| Variable | Default | Description |
+| -------- | ------- | ----------- |
+| `PORT` | `8085` | Listen port |
+| `RATE_ENGINE_URL` | `http://localhost:8081` | Go rate engine base URL |
+| `TARIFF_MATCHER_URL` | `http://localhost:8082` | Rust tariff matcher base URL |
+| `FX_AUDIT_URL` | `http://localhost:8083` | Python FX audit base URL |
+| `FREIGHT_QUOTES_URL` | `http://localhost:8084` | C# freight quotes base URL |
+| `UPSTREAM_TIMEOUT_MS` | `4000` | Timeout for each upstream call |
+| `CORS_ALLOWED_ORIGINS` | `*` | Comma-separated allowed origins |
+| `APP_VERSION` | `dev` | Version reported by `/healthz` and metrics |
+
+Run and test locally (requires a Java 21 JDK and Gradle 8.11 or later):
+
+```bash
+./scripts/landed-quote-gateway.sh test    # scripts\landed-quote-gateway.bat test on Windows
+./scripts/landed-quote-gateway.sh serve   # HTTP API on http://localhost:8085
+make gateway-test
+```
+
+The service uses the JDK HTTP server and client with Gson for JSON, so it has no web framework dependency. Deployment: `services/landed-quote-gateway/Dockerfile` is a multi-stage build that runs the JUnit tests, installs the application and runs it on the Eclipse Temurin 21 JRE as UID 65532, with `--healthcheck` for `HEALTHCHECK`. The `landed-quote-gateway` Compose service publishes port 8085. `deploy/k8s/base` adds a ConfigMap, Deployment and Service for it, routes `/v1/landed-quote` on the Ingress to it, and its NetworkPolicy allows egress only to the four services it calls.
+
 ## Local development
 
 ```bash
@@ -362,7 +426,7 @@ npm ci
 make dev            # or ./scripts/dev.sh (macOS/Linux), scripts\dev.bat (Windows)
 ```
 
-The dev script starts the Go rate engine on port 8081 and the Vite dev server on [http://localhost:5173](http://localhost:5173), which proxies `/api` to the rate engine. Without Go installed, only the web app starts and calculations run in the browser. Start the tariff matcher separately with `./scripts/tariff-matcher.sh serve` (port 8082). Start the FX audit service with `./scripts/fx-audit.sh serve` (port 8083). Start the freight quotes service with `./scripts/freight-quotes.sh serve` (port 8084).
+The dev script starts the Go rate engine on port 8081 and the Vite dev server on [http://localhost:5173](http://localhost:5173), which proxies `/api` to the rate engine. Without Go installed, only the web app starts and calculations run in the browser. Start the tariff matcher separately with `./scripts/tariff-matcher.sh serve` (port 8082). Start the FX audit service with `./scripts/fx-audit.sh serve` (port 8083). Start the freight quotes service with `./scripts/freight-quotes.sh serve` (port 8084). Start the landed quote gateway with `./scripts/landed-quote-gateway.sh serve` (port 8085) once the other services are running.
 
 ### Docker Compose
 
@@ -465,9 +529,10 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 - **tariff-matcher**: `cargo test --locked`, release build and CLI smoke test
 - **fx-audit**: `python -m unittest discover -s tests -v` and CLI smoke test
 - **freight-quotes**: `dotnet build`, `dotnet test` and CLI smoke test on .NET 8
+- **landed-quote-gateway**: Gradle build, JUnit tests and HTTP smoke test on Java 21
 - **tariffs**: dataset audit, tariff validation and benchmark, pytest
 - **database**: loads the schema, seed, classification reference data, FX audit schema and freight quotes schema twice into PostgreSQL 17 and verifies quote history writes
-- **containers**: builds all five images and smoke-tests the Compose stack through the Nginx proxy, the tariff matcher port, the FX audit port and the freight quotes port
+- **containers**: builds all six images and smoke-tests the Compose stack through the Nginx proxy, the tariff matcher port, the FX audit port, the freight quotes port and the landed quote gateway port
 - **manifests**: builds each Kustomize overlay and validates it with kubeconform
 
 ## Make targets
@@ -506,6 +571,7 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 ├── services/tariff-matcher/  Rust tariff matcher HTTP API and CLI
 ├── services/fx-audit/        Python FX snapshot, batch landed-cost audit and C82 summary
 ├── services/freight-quotes/  C# / .NET freight forwarder quote and volumetric weight comparator
+├── services/landed-quote-gateway/  Kotlin gateway aggregating the services into one landed quote
 ├── tools/tariff-validator/   Python tariff validator, benchmark and tests
 ├── scripts/                  Dataset audit CLI, dev scripts, tariff-matcher, fx-audit and freight-quotes helpers
 ├── db/                       schema.sql, seed.sql, tariff_classification.sql, fx_audit.sql and freight_quotes.sql
@@ -513,6 +579,6 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 ├── deploy/prometheus/        Prometheus scrape configuration for Compose
 ├── Dockerfile                Web image (Vite build + unprivileged Nginx)
 ├── nginx.conf                Nginx template with /api/ reverse proxy
-├── docker-compose.yml        web, rate-engine, tariff-matcher, fx-audit, freight-quotes, postgres, optional prometheus
+├── docker-compose.yml        web, rate-engine, tariff-matcher, fx-audit, freight-quotes, landed-quote-gateway, postgres, optional prometheus
 └── .github/workflows/ci.yml  CI pipeline
 ```
