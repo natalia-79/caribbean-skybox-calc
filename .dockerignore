@@ -9,3 +9,6 @@ db
 docs
 **/*_test.go
 **/__pycache__
+
+**/bin
+**/obj

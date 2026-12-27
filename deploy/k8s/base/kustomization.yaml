@@ -14,6 +14,9 @@ resources:
   - fx-audit-configmap.yaml
   - fx-audit-deployment.yaml
   - fx-audit-service.yaml
+  - freight-quotes-configmap.yaml
+  - freight-quotes-deployment.yaml
+  - freight-quotes-service.yaml
   - web-deployment.yaml
   - web-service.yaml
   - ingress.yaml

@@ -138,6 +138,41 @@ jobs:
           grep -q 'SBX-1001' /tmp/fx-audit.csv
           grep -q 'TOTAL' /tmp/fx-c82.csv
 
+  freight-quotes:
+    name: Freight quotes (C# / .NET)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/freight-quotes
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build
+        run: dotnet build FreightQuotes.sln --nologo
+
+      - name: xUnit tests
+        run: dotnet test FreightQuotes.sln --no-build --nologo
+
+      - name: CLI smoke test
+        run: |
+          dotnet publish src/FreightQuotes/FreightQuotes.csproj -c Release --nologo -o /tmp/freight-quotes
+          cd /tmp/freight-quotes
+          dotnet FreightQuotes.dll forwarders | grep -q 'gulfstream-cargo'
+          dotnet FreightQuotes.dll quote --format json <<'EOF' | grep -q '"cheapest_forwarder_id"'
+          {"origin":"Miami","parcels":[{"length":50,"width":40,"height":30,"weight":4,"declared_value_usd":120}]}
+          EOF
+          set +e
+          echo '{"parcels":[{"weight":-1}]}' | dotnet FreightQuotes.dll quote
+          invalid_status=$?
+          set -e
+          test "$invalid_status" -eq 2
+
   tariffs:
     name: Tariff validation (Python)
     runs-on: ubuntu-latest
@@ -190,7 +225,7 @@ jobs:
 
       - name: Load schema and seed (twice, to confirm idempotency)
         working-directory: .
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql -f db/seed.sql -f db/tariff_classification.sql -f db/fx_audit.sql -f db/seed.sql -f db/tariff_classification.sql -f db/fx_audit.sql
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql -f db/seed.sql -f db/tariff_classification.sql -f db/fx_audit.sql -f db/freight_quotes.sql -f db/seed.sql -f db/tariff_classification.sql -f db/fx_audit.sql -f db/freight_quotes.sql
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -250,6 +285,17 @@ jobs:
           cache-from: type=gha,scope=fx-audit
           cache-to: type=gha,mode=max,scope=fx-audit
 
+      - name: Build freight quotes image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/freight-quotes/Dockerfile
+          push: false
+          load: true
+          tags: landedtt-freight-quotes:ci
+          cache-from: type=gha,scope=freight-quotes
+          cache-to: type=gha,mode=max,scope=freight-quotes
+
       - name: Build web image
         uses: docker/build-push-action@v6
         with:
@@ -272,6 +318,10 @@ jobs:
           curl -fsS 'localhost:8082/api/v1/tariff/classify?description=yoga%20mat' | grep -q 'Exercise & fitness equipment'
           curl -fsS localhost:8083/healthz | grep -q '"ok"'
           curl -fsS localhost:8083/api/v1/fx/snapshot | grep -q '6.7716'
+          curl -fsS localhost:8084/healthz | grep -q '"ok"'
+          curl -fsS -X POST localhost:8084/api/v1/freight/quotes -H 'Content-Type: application/json' \
+            -d '{"parcels":[{"length":50,"width":40,"height":30,"weight":4,"declared_value_usd":120}]}' \
+            | grep -q '"cheapest_forwarder_id"'
           docker compose down -v
 
   manifests:
@@ -303,3 +353,4 @@ jobs:
           bash -n scripts/dev.sh
           bash -n scripts/tariff-matcher.sh
           bash -n scripts/fx-audit.sh
+          bash -n scripts/freight-quotes.sh

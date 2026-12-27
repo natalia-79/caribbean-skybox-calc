@@ -78,6 +78,7 @@ flowchart LR
 | Rate engine    | `services/rate-engine/`                                               | Go HTTP API for courier quotes, comparisons, health and Prometheus metrics   |
 | Tariff matcher | `services/tariff-matcher/`                                            | Rust HTTP API and CLI for customs classification, manifest estimates and base-freight comparison |
 | FX audit       | `services/fx-audit/`                                                  | Python HTTP API and CLI for USD/TTD snapshots, batch landed-cost audits and C82 summaries |
+| Freight quotes | `services/freight-quotes/`                                            | C# / .NET 8 HTTP API and CLI for forwarder quotes, volumetric weight and consolidation savings |
 | Data tooling   | `scripts/`, `tools/tariff-validator/`                                 | Dataset audit, tariff schedule validation and courier freight benchmarks     |
 | Database       | `db/`                                                                 | PostgreSQL schema and seed for couriers, rate tiers, fees, taxes, FX, quotes |
 | Containers     | `Dockerfile`, `services/rate-engine/Dockerfile`, `services/tariff-matcher/Dockerfile`, `services/fx-audit/Dockerfile`, `docker-compose.yml` | Nginx web image, distroless Go and Rust images, Python FX audit image, local stack |
@@ -301,6 +302,59 @@ make fx-test
 
 Deployment: `services/fx-audit/Dockerfile` runs the service on `python:3.13-slim` as UID 65532, with `python -m fx_audit --healthcheck` for `HEALTHCHECK`. The `fx-audit` Compose service publishes port 8083. `deploy/k8s/base` adds a ConfigMap, Deployment, Service and NetworkPolicy for it. `db/fx_audit.sql` stores the FX snapshot, courier commercial rates, rate bands, audited shipment batches and lines, and indicative C82 category summaries.
 
+## Freight quotes (C# / .NET)
+
+`services/freight-quotes/` is a .NET 8 minimal API and CLI that compares freight forwarder quotes for one or more parcels headed to Trinidad & Tobago. For each forwarder and mode (air or sea) it converts the parcel dimensions and weight into the rate card's billing unit, calculates the volumetric weight, and bills the chargeable weight: the greater of the actual and volumetric weight, rounded up to the card's billing increment.
+
+Volumetric divisors are set per rate card. Cards billed in pounds use cubic inches per pound (139 or 166), and cards billed in kilograms use cubic centimetres per kilogram (5000 or 6000). Each card also sets per-unit weight tiers, a minimum charge, a fuel surcharge percentage, a handling fee, a consolidation fee and optional insurance (a percentage of the declared value, with a minimum). When several parcels are quoted, each forwarder is priced both as separate shipments and as one consolidated shipment, and the consolidation saving is reported. Quotes are ranked cheapest first by the consolidated total when there is more than one parcel.
+
+Each quote includes a landed-cost handoff on the CIF basis used by the calculator: CIF = item cost + insurance (if paid) + freight, with the fuel surcharge counted as part of freight. Handling and consolidation fees stay outside CIF. Freight and CIF are given in USD and TTD at the Central Bank selling rate 6.7716 unless `fx_rate` is supplied. When `landed_cost` is present, duty, 7% Online Purchase Tax and 12.5% VAT are estimated on the CIF value in TTD.
+
+The bundled rate cards in `services/freight-quotes/src/FreightQuotes/config/forwarders.json` are realistic in shape but are **example** rates, not any forwarder's published tariff. `FREIGHT_QUOTES_CONFIG` can point to another rate card file.
+
+| Method | Path | Description |
+| ------ | ---- | ----------- |
+| `GET` | `/healthz` | Liveness |
+| `GET` | `/readyz` | Readiness, with the forwarder count |
+| `GET` | `/api/v1/freight/forwarders` | Forwarders, origins and example rate cards |
+| `POST` | `/api/v1/freight/quotes` | Ranked quotes with volumetric weights, breakdowns, consolidation savings and the CIF handoff |
+
+A quote request takes `parcels` and optional `origin` (default Miami), `destination` (`trinidad` or `tobago`), `mode` (`air`, `sea` or `all`), `insure`, `fx_rate`, `forwarders` and `landed_cost` (`duty_pct`, `opt_pct`, `vat_pct`). Each parcel needs `weight`; `weight_unit` is `kg` (default) or `lb`. Dimensions `length`, `width` and `height` are optional but must be given together, in `cm` (default) or `in`. Invalid input returns HTTP 400 with an `error` and a `details` list.
+
+```bash
+curl -s http://localhost:8084/api/v1/freight/forwarders
+
+curl -s -X POST http://localhost:8084/api/v1/freight/quotes   -H 'Content-Type: application/json' \
+  -d @services/freight-quotes/examples/quote-request.json
+```
+
+CLI:
+
+```
+dotnet FreightQuotes.dll quote services/freight-quotes/examples/quote-request.json
+dotnet FreightQuotes.dll quote request.json --format json
+dotnet FreightQuotes.dll forwarders
+```
+
+`quote` reads standard input when no file is given, and exits with status 2 when the input is invalid.
+
+| Variable | Default | Description |
+| -------- | ------- | ----------- |
+| `PORT` | `8084` | Listen port |
+| `FREIGHT_QUOTES_CONFIG` | bundled `config/forwarders.json` | Forwarder rate card JSON |
+| `CORS_ALLOWED_ORIGINS` | `*` | Comma-separated allowed origins |
+
+Run and test locally (requires the .NET 8 SDK):
+
+```bash
+./scripts/freight-quotes.sh test        # scripts\freight-quotes.bat test on Windows
+./scripts/freight-quotes.sh serve       # HTTP API on http://localhost:8084
+./scripts/freight-quotes.sh quote services/freight-quotes/examples/quote-request.json
+make freight-test
+```
+
+Deployment: `services/freight-quotes/Dockerfile` is a multi-stage build that runs the xUnit tests, publishes the service and runs it on the ASP.NET Core 8 runtime as UID 65532, with `--healthcheck` for `HEALTHCHECK`. The `freight-quotes` Compose service publishes port 8084. `deploy/k8s/base` adds a ConfigMap, Deployment, Service and NetworkPolicy for it. `db/freight_quotes.sql` stores forwarders and their origins, rate cards and tiers, and quote requests with parcels and ranked results.
+
 ## Local development
 
 ```bash
@@ -308,12 +362,12 @@ npm ci
 make dev            # or ./scripts/dev.sh (macOS/Linux), scripts\dev.bat (Windows)
 ```
 
-The dev script starts the Go rate engine on port 8081 and the Vite dev server on [http://localhost:5173](http://localhost:5173), which proxies `/api` to the rate engine. Without Go installed, only the web app starts and calculations run in the browser. Start the tariff matcher separately with `./scripts/tariff-matcher.sh serve` (port 8082). Start the FX audit service with `./scripts/fx-audit.sh serve` (port 8083).
+The dev script starts the Go rate engine on port 8081 and the Vite dev server on [http://localhost:5173](http://localhost:5173), which proxies `/api` to the rate engine. Without Go installed, only the web app starts and calculations run in the browser. Start the tariff matcher separately with `./scripts/tariff-matcher.sh serve` (port 8082). Start the FX audit service with `./scripts/fx-audit.sh serve` (port 8083). Start the freight quotes service with `./scripts/freight-quotes.sh serve` (port 8084).
 
 ### Docker Compose
 
 ```bash
-docker compose up --build            # web, rate-engine, tariff-matcher, fx-audit, postgres
+docker compose up --build            # web, rate-engine, tariff-matcher, fx-audit, freight-quotes, postgres
 docker compose --profile monitoring up --build   # also starts Prometheus on :9090
 docker compose down
 ```
@@ -322,9 +376,10 @@ docker compose down
 - Rate engine: [http://localhost:8081](http://localhost:8081)
 - Tariff matcher: [http://localhost:8082](http://localhost:8082)
 - FX audit: [http://localhost:8083](http://localhost:8083)
-- PostgreSQL is initialised from `db/schema.sql`, `db/seed.sql`, `db/tariff_classification.sql` and `db/fx_audit.sql` on first start.
+- Freight quotes: [http://localhost:8084](http://localhost:8084)
+- PostgreSQL is initialised from `db/schema.sql`, `db/seed.sql`, `db/tariff_classification.sql`, `db/fx_audit.sql` and `db/freight_quotes.sql` on first start.
 
-Override `WEB_PORT`, `RATE_ENGINE_PORT`, `TARIFF_MATCHER_PORT`, `FX_AUDIT_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` through the environment.
+Override `WEB_PORT`, `RATE_ENGINE_PORT`, `TARIFF_MATCHER_PORT`, `FX_AUDIT_PORT`, `FREIGHT_QUOTES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` through the environment.
 
 The web image builds the Vite bundle and serves it from unprivileged Nginx, which reverse-proxies `/api/` to `RATE_ENGINE_UPSTREAM` (default `rate-engine:8081`). The rate engine image is a multi-stage build that produces a static binary on `distroless/static:nonroot`, runs as UID 65532 with a read-only filesystem, and uses the binary's `-healthcheck` flag for `HEALTHCHECK`.
 
@@ -371,10 +426,16 @@ psql "$DATABASE_URL" -f db/fx_audit.sql
 
 `db/fx_audit.sql` runs after the classification reference data. It adds the FX snapshot and courier commercial rates, FX rate bands, shipment audit batches and lines, indicative C82 declaration summaries, and the `fx_audit_reference` view, and can be re-run safely.
 
+```
+psql "$DATABASE_URL" -f db/freight_quotes.sql
+```
+
+`db/freight_quotes.sql` runs after the FX audit schema. It adds `freight_forwarders`, `freight_forwarder_origins`, `freight_rate_cards`, `freight_rate_tiers`, `freight_quote_requests`, `freight_quote_parcels` and `freight_quote_results`, plus the `freight_rate_card_summary` view. It seeds the example forwarder rate cards used by the freight quotes service and can be re-run safely.
+
 ## Testing and validation
 
 ```bash
-make test              # Vitest + Go tests (race detector) + Rust tariff matcher tests + Python FX audit tests + Python tariff validator tests
+make test              # Vitest + Go tests (race detector) + Rust tariff matcher tests + Python FX audit tests + .NET freight quotes tests + Python tariff validator tests
 make lint              # ESLint, gofmt check, go vet
 make validate-data     # Python dataset audit
 make validate-tariffs  # Tariff schedule validation and courier freight benchmark
@@ -403,9 +464,10 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 - **rate-engine**: `gofmt` check, `go vet`, `go test -race`, build
 - **tariff-matcher**: `cargo test --locked`, release build and CLI smoke test
 - **fx-audit**: `python -m unittest discover -s tests -v` and CLI smoke test
+- **freight-quotes**: `dotnet build`, `dotnet test` and CLI smoke test on .NET 8
 - **tariffs**: dataset audit, tariff validation and benchmark, pytest
-- **database**: loads the schema, seed, classification reference data and FX audit schema twice into PostgreSQL 17 and verifies quote history writes
-- **containers**: builds all four images and smoke-tests the Compose stack through the Nginx proxy, the tariff matcher port and the FX audit port
+- **database**: loads the schema, seed, classification reference data, FX audit schema and freight quotes schema twice into PostgreSQL 17 and verifies quote history writes
+- **containers**: builds all five images and smoke-tests the Compose stack through the Nginx proxy, the tariff matcher port, the FX audit port and the freight quotes port
 - **manifests**: builds each Kustomize overlay and validates it with kubeconform
 
 ## Make targets
@@ -424,6 +486,8 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 | `make rust-run`             | Start the tariff matcher API on port 8082              |
 | `make fx-test`              | Run the Python FX audit tests                          |
 | `make fx-run`               | Start the FX audit API on port 8083                    |
+| `make freight-test`         | Run the .NET freight quotes tests                      |
+| `make freight-run`          | Start the freight quotes API on port 8084              |
 | `make db-check`             | Load schema and seed twice into `DATABASE_URL`         |
 | `make docker-build`         | Build the web and rate engine images                   |
 | `make docker-up`            | Start the Compose stack                                |
@@ -441,13 +505,14 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 ├── services/rate-engine/     Go rate engine (cmd/server, internal/{api,calculator,store,tariff})
 ├── services/tariff-matcher/  Rust tariff matcher HTTP API and CLI
 ├── services/fx-audit/        Python FX snapshot, batch landed-cost audit and C82 summary
+├── services/freight-quotes/  C# / .NET freight forwarder quote and volumetric weight comparator
 ├── tools/tariff-validator/   Python tariff validator, benchmark and tests
-├── scripts/                  Dataset audit CLI, dev scripts, tariff-matcher and fx-audit helpers
-├── db/                       schema.sql, seed.sql, tariff_classification.sql and fx_audit.sql
+├── scripts/                  Dataset audit CLI, dev scripts, tariff-matcher, fx-audit and freight-quotes helpers
+├── db/                       schema.sql, seed.sql, tariff_classification.sql, fx_audit.sql and freight_quotes.sql
 ├── deploy/k8s/               Kustomize base and staging/production overlays
 ├── deploy/prometheus/        Prometheus scrape configuration for Compose
 ├── Dockerfile                Web image (Vite build + unprivileged Nginx)
 ├── nginx.conf                Nginx template with /api/ reverse proxy
-├── docker-compose.yml        web, rate-engine, tariff-matcher, fx-audit, postgres, optional prometheus
+├── docker-compose.yml        web, rate-engine, tariff-matcher, fx-audit, freight-quotes, postgres, optional prometheus
 └── .github/workflows/ci.yml  CI pipeline
 ```
