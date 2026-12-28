@@ -80,6 +80,7 @@ flowchart LR
 | FX audit       | `services/fx-audit/`                                                  | Python HTTP API and CLI for USD/TTD snapshots, batch landed-cost audits and C82 summaries |
 | Freight quotes | `services/freight-quotes/`                                            | C# / .NET 8 HTTP API and CLI for forwarder quotes, volumetric weight and consolidation savings |
 | Landed quote gateway | `services/landed-quote-gateway/`                                | Kotlin HTTP API that aggregates classification, courier quotes, FX audit and forwarder quotes into `POST /v1/landed-quote` |
+| Import compliance | `services/import-compliance/`                                      | Go HTTP API and CLI that screens carts against sample T&T import licensing, restricted and prohibited goods rules |
 | Data tooling   | `scripts/`, `tools/tariff-validator/`                                 | Dataset audit, tariff schedule validation and courier freight benchmarks     |
 | Database       | `db/`                                                                 | PostgreSQL schema and seed for couriers, rate tiers, fees, taxes, FX, quotes |
 | Containers     | `Dockerfile`, `services/rate-engine/Dockerfile`, `services/tariff-matcher/Dockerfile`, `services/fx-audit/Dockerfile`, `docker-compose.yml` | Nginx web image, distroless Go and Rust images, Python FX audit image, local stack |
@@ -419,6 +420,57 @@ make gateway-test
 
 The service uses the JDK HTTP server and client with Gson for JSON, so it has no web framework dependency. Deployment: `services/landed-quote-gateway/Dockerfile` is a multi-stage build that runs the JUnit tests, installs the application and runs it on the Eclipse Temurin 21 JRE as UID 65532, with `--healthcheck` for `HEALTHCHECK`. The `landed-quote-gateway` Compose service publishes port 8085. `deploy/k8s/base` adds a ConfigMap, Deployment and Service for it, routes `/v1/landed-quote` on the Ingress to it, and its NetworkPolicy allows egress only to the four services it calls.
 
+## Import compliance (Go)
+
+`services/import-compliance/` is a Go service that screens a cart of items before they are shipped to Trinidad & Tobago. For each item it matches the HS code and the description against a sample set of import licensing, restricted and prohibited goods rules, and returns the overall outcome, the matched rules with the agencies involved, the permits that may be required, warnings and a pre-shipment checklist.
+
+> **Sample rules only.** The rules in [`services/import-compliance/internal/rules/data/tt-import-rules.json`](services/import-compliance/internal/rules/data/tt-import-rules.json) are a sample screening set (`"status": "sample"`). They are not an official list and are not legal advice. Verify every result with the Trinidad and Tobago Customs and Excise Division, the Ministry of Trade and Industry and the licensing agency named on the matched rule before shipping. An item that matches no rule is reported as `review`, not `clear`, because the absence of a sample rule does not mean the item can be imported freely.
+
+| Method | Path | Description |
+| ------ | ---- | ----------- |
+| `GET` | `/healthz` | Liveness, with the ruleset id, version and status |
+| `GET` | `/readyz` | Readiness (`503` while shutting down) |
+| `GET` | `/metrics` | Prometheus text metrics |
+| `GET` | `/api/v1/compliance/rules` | The loaded ruleset |
+| `GET` | `/api/v1/compliance/rules/{id}` | One rule, or `404` |
+| `POST` | `/api/v1/compliance/check` | Screen a cart of up to 100 items |
+
+Each item needs a `description`, an `hs_code` or a `category`; `quantity` and `origin_country` are optional. HS codes may be written with or without dots or spaces (`8517.62`, `851762`). Invalid input returns `400` with a list of problems.
+
+```bash
+curl -s -X POST http://localhost:8086/api/v1/compliance/check \
+  -H 'Content-Type: application/json' \
+  -d @services/import-compliance/examples/cart.json
+```
+
+Outcomes, from least to most severe: `clear`, `review`, `restricted` (a permit or licence may be required) and `prohibited`. The cart outcome is the most severe item outcome. The sample ruleset covers narcotics, counterfeit currency and goods, obscene material and offensive weapons (prohibited); firearms, explosives and fireworks, medicines, plants and seeds, live animals, animal products, pesticides, radio and wireless equipment, alcohol, tobacco, used tyres and left-hand drive vehicles (restricted); and used clothing and household goods (review).
+
+The same checks are available from the command line:
+
+```bash
+./scripts/import-compliance.sh rules                                  # list the sample rules
+./scripts/import-compliance.sh check services/import-compliance/examples/cart.json --format text
+./scripts/import-compliance.sh check cart.json --strict               # exit 1 unless every item is clear
+```
+
+| Variable | Default | Description |
+| -------- | ------- | ----------- |
+| `PORT` | `8086` | Listen port |
+| `IMPORT_COMPLIANCE_ADDR` | unset | Full listen address, overrides `PORT` |
+| `COMPLIANCE_RULES` | unset | Path to an alternative ruleset JSON file (must keep `"status": "sample"`) |
+| `CORS_ALLOWED_ORIGINS` | `*` | Comma-separated allowed origins |
+| `APP_VERSION` | `dev` | Version reported by `/healthz` |
+
+Run and test locally (requires Go 1.25 or later):
+
+```bash
+./scripts/import-compliance.sh test    # scripts\import-compliance.bat test on Windows
+./scripts/import-compliance.sh serve   # HTTP API on http://localhost:8086
+make compliance-test
+```
+
+The service uses only the Go standard library. Deployment: `services/import-compliance/Dockerfile` builds a static binary into a distroless, non-root image with `healthcheck` for `HEALTHCHECK`. The `import-compliance` Compose service publishes port 8086. `deploy/k8s/base` adds a ConfigMap, Deployment, Service and NetworkPolicy for it.
+
 ## Local development
 
 ```bash
@@ -426,12 +478,12 @@ npm ci
 make dev            # or ./scripts/dev.sh (macOS/Linux), scripts\dev.bat (Windows)
 ```
 
-The dev script starts the Go rate engine on port 8081 and the Vite dev server on [http://localhost:5173](http://localhost:5173), which proxies `/api` to the rate engine. Without Go installed, only the web app starts and calculations run in the browser. Start the tariff matcher separately with `./scripts/tariff-matcher.sh serve` (port 8082). Start the FX audit service with `./scripts/fx-audit.sh serve` (port 8083). Start the freight quotes service with `./scripts/freight-quotes.sh serve` (port 8084). Start the landed quote gateway with `./scripts/landed-quote-gateway.sh serve` (port 8085) once the other services are running.
+The dev script starts the Go rate engine on port 8081 and the Vite dev server on [http://localhost:5173](http://localhost:5173), which proxies `/api` to the rate engine. Without Go installed, only the web app starts and calculations run in the browser. Start the tariff matcher separately with `./scripts/tariff-matcher.sh serve` (port 8082). Start the FX audit service with `./scripts/fx-audit.sh serve` (port 8083). Start the freight quotes service with `./scripts/freight-quotes.sh serve` (port 8084). Start the landed quote gateway with `./scripts/landed-quote-gateway.sh serve` (port 8085) once the other services are running. Start the import compliance service with `./scripts/import-compliance.sh serve` (port 8086).
 
 ### Docker Compose
 
 ```bash
-docker compose up --build            # web, rate-engine, tariff-matcher, fx-audit, freight-quotes, postgres
+docker compose up --build            # web, rate-engine, tariff-matcher, fx-audit, freight-quotes, landed-quote-gateway, import-compliance, postgres
 docker compose --profile monitoring up --build   # also starts Prometheus on :9090
 docker compose down
 ```
@@ -496,10 +548,16 @@ psql "$DATABASE_URL" -f db/freight_quotes.sql
 
 `db/freight_quotes.sql` runs after the FX audit schema. It adds `freight_forwarders`, `freight_forwarder_origins`, `freight_rate_cards`, `freight_rate_tiers`, `freight_quote_requests`, `freight_quote_parcels` and `freight_quote_results`, plus the `freight_rate_card_summary` view. It seeds the example forwarder rate cards used by the freight quotes service and can be re-run safely.
 
+```bash
+psql "$DATABASE_URL" -f db/import_compliance.sql
+```
+
+`db/import_compliance.sql` runs after the freight quotes schema. It adds `import_compliance_rulesets`, `import_compliance_rules`, `import_compliance_checks` and `import_compliance_check_items`, plus the `import_compliance_rule_catalog` view. It seeds the sample ruleset used by the import compliance service and can be re-run safely.
+
 ## Testing and validation
 
 ```bash
-make test              # Vitest + Go tests (race detector) + Rust tariff matcher tests + Python FX audit tests + .NET freight quotes tests + Python tariff validator tests
+make test              # Vitest + Go tests (race detector) + Rust tariff matcher tests + Python FX audit tests + .NET freight quotes tests + Kotlin gateway tests + Go import compliance tests + Python tariff validator tests
 make lint              # ESLint, gofmt check, go vet
 make validate-data     # Python dataset audit
 make validate-tariffs  # Tariff schedule validation and courier freight benchmark
@@ -530,9 +588,10 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 - **fx-audit**: `python -m unittest discover -s tests -v` and CLI smoke test
 - **freight-quotes**: `dotnet build`, `dotnet test` and CLI smoke test on .NET 8
 - **landed-quote-gateway**: Gradle build, JUnit tests and HTTP smoke test on Java 21
+- **import-compliance**: `gofmt` check, `go vet`, `go test -race`, build and CLI/HTTP smoke test
 - **tariffs**: dataset audit, tariff validation and benchmark, pytest
-- **database**: loads the schema, seed, classification reference data, FX audit schema and freight quotes schema twice into PostgreSQL 17 and verifies quote history writes
-- **containers**: builds all six images and smoke-tests the Compose stack through the Nginx proxy, the tariff matcher port, the FX audit port, the freight quotes port and the landed quote gateway port
+- **database**: loads the schema, seed, classification reference data, FX audit schema, freight quotes schema and import compliance schema twice into PostgreSQL 17 and verifies quote history writes
+- **containers**: builds all seven images and smoke-tests the Compose stack through the Nginx proxy, the tariff matcher port, the FX audit port, the freight quotes port, the landed quote gateway port and the import compliance port
 - **manifests**: builds each Kustomize overlay and validates it with kubeconform
 
 ## Make targets
@@ -553,6 +612,8 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 | `make fx-run`               | Start the FX audit API on port 8083                    |
 | `make freight-test`         | Run the .NET freight quotes tests                      |
 | `make freight-run`          | Start the freight quotes API on port 8084              |
+| `make compliance-test`      | Run the Go import compliance tests                     |
+| `make compliance-run`       | Start the import compliance API on port 8086           |
 | `make db-check`             | Load schema and seed twice into `DATABASE_URL`         |
 | `make docker-build`         | Build the web and rate engine images                   |
 | `make docker-up`            | Start the Compose stack                                |
@@ -572,13 +633,14 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 ├── services/fx-audit/        Python FX snapshot, batch landed-cost audit and C82 summary
 ├── services/freight-quotes/  C# / .NET freight forwarder quote and volumetric weight comparator
 ├── services/landed-quote-gateway/  Kotlin gateway aggregating the services into one landed quote
+├── services/import-compliance/  Go import compliance screening for sample T&T licensing and restricted goods rules
 ├── tools/tariff-validator/   Python tariff validator, benchmark and tests
-├── scripts/                  Dataset audit CLI, dev scripts, tariff-matcher, fx-audit and freight-quotes helpers
-├── db/                       schema.sql, seed.sql, tariff_classification.sql, fx_audit.sql and freight_quotes.sql
+├── scripts/                  Dataset audit CLI, dev scripts, tariff-matcher, fx-audit, freight-quotes and import-compliance helpers
+├── db/                       schema.sql, seed.sql, tariff_classification.sql, fx_audit.sql, freight_quotes.sql and import_compliance.sql
 ├── deploy/k8s/               Kustomize base and staging/production overlays
 ├── deploy/prometheus/        Prometheus scrape configuration for Compose
 ├── Dockerfile                Web image (Vite build + unprivileged Nginx)
 ├── nginx.conf                Nginx template with /api/ reverse proxy
-├── docker-compose.yml        web, rate-engine, tariff-matcher, fx-audit, freight-quotes, landed-quote-gateway, postgres, optional prometheus
+├── docker-compose.yml        web, rate-engine, tariff-matcher, fx-audit, freight-quotes, landed-quote-gateway, import-compliance, postgres, optional prometheus
 └── .github/workflows/ci.yml  CI pipeline
 ```
