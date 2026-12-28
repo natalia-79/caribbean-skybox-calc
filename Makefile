@@ -8,13 +8,14 @@ RUST_DIR := services/tariff-matcher
 FX_DIR   := services/fx-audit
 FREIGHT_DIR := services/freight-quotes
 GATEWAY_DIR := services/landed-quote-gateway
+COMPLIANCE_DIR := services/import-compliance
 GRADLE ?= gradle
 DOTNET  ?= dotnet
 PY      ?= python3
 KUSTOMIZE ?= $(shell command -v kustomize >/dev/null 2>&1 && echo kustomize || echo "kubectl kustomize")
 
 .PHONY: install dev test lint typecheck validate-data validate-tariffs build preview format \
-        go-test go-vet go-build go-run rust-test rust-build rust-run fx-test fx-run freight-test freight-run gateway-test gateway-run py-test db-check \
+        go-test go-vet go-build go-run rust-test rust-build rust-run fx-test fx-run freight-test freight-run gateway-test gateway-run compliance-test compliance-run py-test db-check \
         docker docker-build docker-up docker-down docker-logs \
         k8s-validate k8s-build k8s-apply-staging k8s-apply-production ci
 
@@ -25,7 +26,7 @@ install:
 dev:
 	./scripts/dev.sh
 
-test: go-test rust-test fx-test freight-test gateway-test py-test
+test: go-test rust-test fx-test freight-test gateway-test compliance-test py-test
 	npm test
 
 lint: go-vet
@@ -89,12 +90,18 @@ gateway-test:
 gateway-run:
 	./scripts/landed-quote-gateway.sh serve
 
+compliance-test:
+	cd $(COMPLIANCE_DIR) && go vet ./... && go test -race -cover ./...
+
+compliance-run:
+	./scripts/import-compliance.sh serve
+
 py-test:
 	cd tools/tariff-validator && $(PY) -m pytest -q
 
 # Loads db/schema.sql and db/seed.sql twice to confirm the seed is idempotent.
 db-check:
-	psql "${DATABASE_URL:?set DATABASE_URL}" -v ON_ERROR_STOP=1 -f db/schema.sql -f db/seed.sql -f db/tariff_classification.sql -f db/fx_audit.sql -f db/freight_quotes.sql -f db/seed.sql -f db/tariff_classification.sql -f db/fx_audit.sql -f db/freight_quotes.sql
+	psql "${DATABASE_URL:?set DATABASE_URL}" -v ON_ERROR_STOP=1 -f db/schema.sql -f db/seed.sql -f db/tariff_classification.sql -f db/fx_audit.sql -f db/freight_quotes.sql -f db/import_compliance.sql -f db/seed.sql -f db/tariff_classification.sql -f db/fx_audit.sql -f db/freight_quotes.sql -f db/import_compliance.sql
 
 docker-build:
 	docker build -t landedtt-web:local -f Dockerfile .
@@ -103,6 +110,7 @@ docker-build:
 	docker build -t landedtt-fx-audit:local -f $(FX_DIR)/Dockerfile .
 	docker build -t landedtt-freight-quotes:local -f $(FREIGHT_DIR)/Dockerfile .
 	docker build -t landedtt-landed-quote-gateway:local -f $(GATEWAY_DIR)/Dockerfile .
+	docker build -t landedtt-import-compliance:local -f $(COMPLIANCE_DIR)/Dockerfile .
 
 docker: docker-build
 

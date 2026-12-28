@@ -207,6 +207,52 @@ jobs:
           test "$code" = "400"
           grep -q 'description or category is required' /tmp/invalid.json
 
+  import-compliance:
+    name: Import compliance (Go)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/import-compliance
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: services/import-compliance/go.mod
+
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test -race -coverprofile=coverage.out ./...
+
+      - name: Build
+        run: CGO_ENABLED=0 go build -trimpath ./...
+
+      - name: CLI smoke test
+        run: |
+          go build -o /tmp/import-compliance ./cmd/import-compliance
+          /tmp/import-compliance rules | grep -q 'firearms'
+          /tmp/import-compliance check examples/cart.json --format text | grep -q 'Overall outcome: restricted'
+          set +e
+          /tmp/import-compliance check examples/cart.json --strict
+          strict_status=$?
+          echo '{"items":[]}' | /tmp/import-compliance check -
+          invalid_status=$?
+          set -e
+          test "$strict_status" -eq 1
+          test "$invalid_status" -eq 2
+          PORT=18086 /tmp/import-compliance serve &
+          sleep 2
+          PORT=18086 /tmp/import-compliance healthcheck
+          curl -fsS localhost:18086/healthz | grep -q '"ruleset_status":"sample"'
+          curl -fsS -X POST localhost:18086/api/v1/compliance/check -H 'Content-Type: application/json'             -d '{"items":[{"description":"counterfeit handbag"}]}' | grep -q '"outcome":"prohibited"'
+
   tariffs:
     name: Tariff validation (Python)
     runs-on: ubuntu-latest
@@ -259,7 +305,7 @@ jobs:
 
       - name: Load schema and seed (twice, to confirm idempotency)
         working-directory: .
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql -f db/seed.sql -f db/tariff_classification.sql -f db/fx_audit.sql -f db/freight_quotes.sql -f db/seed.sql -f db/tariff_classification.sql -f db/fx_audit.sql -f db/freight_quotes.sql
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql -f db/seed.sql -f db/tariff_classification.sql -f db/fx_audit.sql -f db/freight_quotes.sql -f db/import_compliance.sql -f db/seed.sql -f db/tariff_classification.sql -f db/fx_audit.sql -f db/freight_quotes.sql -f db/import_compliance.sql
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -341,6 +387,17 @@ jobs:
           cache-from: type=gha,scope=landed-quote-gateway
           cache-to: type=gha,mode=max,scope=landed-quote-gateway
 
+      - name: Build import compliance image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/import-compliance/Dockerfile
+          push: false
+          load: true
+          tags: landedtt-import-compliance:ci
+          cache-from: type=gha,scope=import-compliance
+          cache-to: type=gha,mode=max,scope=import-compliance
+
       - name: Build web image
         uses: docker/build-push-action@v6
         with:
@@ -374,6 +431,12 @@ jobs:
             | tee /tmp/landed-quote.json | grep -q '"category":"Exercise equipment (duty & tax waived)"'
           grep -q '"cheapest_forwarder_id"' /tmp/landed-quote.json
           grep -q '"assessment_fx_rate"' /tmp/landed-quote.json
+          curl -fsS localhost:8086/healthz | grep -q '"service":"import-compliance"'
+          curl -fsS localhost:8086/api/v1/compliance/rules | grep -q '"status":"sample"'
+          curl -fsS -X POST localhost:8086/api/v1/compliance/check -H 'Content-Type: application/json' \
+            -d '{"items":[{"description":"wifi router","hs_code":"8517.62"},{"description":"tomato seeds"}]}' \
+            | tee /tmp/compliance.json | grep -q '"outcome":"restricted"'
+          grep -q 'Plant import permit' /tmp/compliance.json
           docker compose down -v
 
   manifests:
@@ -407,3 +470,4 @@ jobs:
           bash -n scripts/fx-audit.sh
           bash -n scripts/freight-quotes.sh
           bash -n scripts/landed-quote-gateway.sh
+          bash -n scripts/import-compliance.sh

@@ -20,6 +20,9 @@ resources:
   - landed-quote-gateway-configmap.yaml
   - landed-quote-gateway-deployment.yaml
   - landed-quote-gateway-service.yaml
+  - import-compliance-configmap.yaml
+  - import-compliance-deployment.yaml
+  - import-compliance-service.yaml
   - web-deployment.yaml
   - web-service.yaml
   - ingress.yaml

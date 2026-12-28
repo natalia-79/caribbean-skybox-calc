@@ -253,3 +253,35 @@ spec:
       ports:
         - protocol: TCP
           port: 8084
+---
+# Import compliance accepts traffic from web pods, the landed-quote gateway and Prometheus.
+# It is stateless and needs no egress beyond DNS (allowed for every pod above).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: import-compliance
+  labels:
+    app.kubernetes.io/name: import-compliance
+    app.kubernetes.io/part-of: landedtt
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: import-compliance
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: web
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: landed-quote-gateway
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 8086

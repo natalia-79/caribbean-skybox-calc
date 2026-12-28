@@ -116,6 +116,23 @@ services:
     networks: [landedtt]
     restart: unless-stopped
 
+  import-compliance:
+    build:
+      context: .
+      dockerfile: services/import-compliance/Dockerfile
+    image: landedtt-import-compliance:local
+    ports:
+      - '${IMPORT_COMPLIANCE_PORT:-8086}:8086'
+    environment:
+      PORT: '8086'
+      CORS_ALLOWED_ORIGINS: '${CORS_ALLOWED_ORIGINS:-*}'
+      APP_VERSION: '${APP_VERSION:-local}'
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    networks: [landedtt]
+    restart: unless-stopped
+
   postgres:
     image: postgres:17-alpine
     environment:
@@ -128,6 +145,7 @@ services:
       - ./db/tariff_classification.sql:/docker-entrypoint-initdb.d/03-tariff-classification.sql:ro
       - ./db/fx_audit.sql:/docker-entrypoint-initdb.d/04-fx-audit.sql:ro
       - ./db/freight_quotes.sql:/docker-entrypoint-initdb.d/05-freight-quotes.sql:ro
+      - ./db/import_compliance.sql:/docker-entrypoint-initdb.d/06-import-compliance.sql:ro
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-landedtt} -d ${POSTGRES_DB:-landedtt}']
