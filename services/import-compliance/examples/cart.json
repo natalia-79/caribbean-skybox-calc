@@ -1,0 +1,27 @@
+{
+  "reference": "SBX-2041",
+  "items": [
+    {
+      "description": "wifi router",
+      "hs_code": "8517.62",
+      "quantity": 1,
+      "origin_country": "US"
+    },
+    {
+      "description": "tomato seeds",
+      "hs_code": "1209.91",
+      "quantity": 3,
+      "origin_country": "US"
+    },
+    {
+      "description": "cotton t-shirt",
+      "hs_code": "6109.10",
+      "quantity": 2
+    },
+    {
+      "description": "bottle of rum",
+      "hs_code": "2208.40",
+      "quantity": 1
+    }
+  ]
+}

@@ -1,0 +1,609 @@
+{
+  "id": "tt-import-sample",
+  "version": "2026.12",
+  "status": "sample",
+  "disclaimer": "Sample screening rules for imports into Trinidad and Tobago. This is not an official list, not legal advice, and does not confirm that any item may be imported. Verify every result with the Trinidad and Tobago Customs and Excise Division, the Ministry of Trade and Industry and the licensing agency named for the item before shipping.",
+  "sources_to_verify": [
+    "Trinidad and Tobago Customs and Excise Division: prohibited and restricted imports",
+    "Ministry of Trade and Industry: import licensing and negative list",
+    "The licensing agency named on each matched rule"
+  ],
+  "rules": [
+    {
+      "id": "narcotics",
+      "title": "Narcotic drugs and psychotropic substances",
+      "outcome": "prohibited",
+      "hs_prefixes": [
+        "1211.30",
+        "1211.40",
+        "2939.11",
+        "2939.19",
+        "2939.41",
+        "2939.42",
+        "2939.43",
+        "2939.44",
+        "2939.45",
+        "2939.49"
+      ],
+      "keywords": [
+        "cocaine",
+        "heroin",
+        "cannabis",
+        "marijuana",
+        "ganja",
+        "narcotic",
+        "narcotics",
+        "opium",
+        "methamphetamine",
+        "ecstasy",
+        "fentanyl"
+      ],
+      "agencies": [
+        "Customs and Excise Division",
+        "Ministry of Health (sample reference)"
+      ],
+      "permits": [],
+      "summary": "Narcotic drugs and psychotropic substances are treated as prohibited unless an authorised body imports them under official control.",
+      "checklist": [
+        "Do not ship. Confirm the legal position with the Customs and Excise Division before any further step."
+      ]
+    },
+    {
+      "id": "counterfeit-currency",
+      "title": "Counterfeit currency, coins and securities",
+      "outcome": "prohibited",
+      "hs_prefixes": [],
+      "keywords": [
+        "counterfeit currency",
+        "counterfeit money",
+        "counterfeit notes",
+        "counterfeit coins",
+        "fake currency",
+        "forged banknotes",
+        "forged currency"
+      ],
+      "agencies": [
+        "Customs and Excise Division",
+        "Trinidad and Tobago Police Service (sample reference)"
+      ],
+      "permits": [],
+      "summary": "Counterfeit currency and securities are treated as prohibited.",
+      "checklist": [
+        "Do not ship. Confirm the legal position with the Customs and Excise Division."
+      ]
+    },
+    {
+      "id": "counterfeit-goods",
+      "title": "Counterfeit or pirated goods",
+      "outcome": "prohibited",
+      "hs_prefixes": [],
+      "keywords": [
+        "counterfeit",
+        "counterfeits",
+        "replica designer",
+        "knockoff",
+        "knock-off",
+        "pirated",
+        "fake designer",
+        "fake branded"
+      ],
+      "agencies": [
+        "Customs and Excise Division",
+        "Intellectual Property Office (sample reference)"
+      ],
+      "permits": [],
+      "summary": "Goods that infringe trade marks or copyright are treated as prohibited and may be detained.",
+      "checklist": [
+        "Do not ship counterfeit or pirated goods.",
+        "Keep invoices and proof of authenticity for branded goods."
+      ]
+    },
+    {
+      "id": "obscene-material",
+      "title": "Obscene or indecent publications and articles",
+      "outcome": "prohibited",
+      "hs_prefixes": [],
+      "keywords": [
+        "obscene",
+        "obscenity",
+        "indecent material",
+        "pornographic",
+        "pornography"
+      ],
+      "agencies": [
+        "Customs and Excise Division"
+      ],
+      "permits": [],
+      "summary": "Obscene or indecent publications and articles are treated as prohibited.",
+      "checklist": [
+        "Do not ship. Confirm the legal position with the Customs and Excise Division."
+      ]
+    },
+    {
+      "id": "offensive-weapons",
+      "title": "Flick knives, switchblades and similar offensive weapons",
+      "outcome": "prohibited",
+      "hs_prefixes": [],
+      "keywords": [
+        "flick knife",
+        "switchblade",
+        "switch blade",
+        "gravity knife",
+        "knuckle duster",
+        "knuckle dusters",
+        "brass knuckles",
+        "stun gun",
+        "taser"
+      ],
+      "agencies": [
+        "Customs and Excise Division",
+        "Trinidad and Tobago Police Service (sample reference)"
+      ],
+      "permits": [],
+      "summary": "Certain offensive weapons are treated as prohibited.",
+      "checklist": [
+        "Do not ship. Confirm the legal position with the Customs and Excise Division."
+      ]
+    },
+    {
+      "id": "firearms",
+      "title": "Firearms, ammunition and parts",
+      "outcome": "restricted",
+      "hs_prefixes": [
+        "9301",
+        "9302",
+        "9303",
+        "9304",
+        "9305",
+        "9306"
+      ],
+      "keywords": [
+        "firearm",
+        "firearms",
+        "handgun",
+        "pistol",
+        "revolver",
+        "rifle",
+        "shotgun",
+        "ammunition",
+        "ammo",
+        "cartridge case",
+        "gun barrel",
+        "air rifle",
+        "air pistol",
+        "pellet gun"
+      ],
+      "agencies": [
+        "Commissioner of Police, Firearms Permit Section (sample reference)",
+        "Customs and Excise Division"
+      ],
+      "permits": [
+        "Firearms import permit or licence issued before shipment (sample reference)"
+      ],
+      "summary": "Firearms, ammunition and their parts are restricted and need prior authorisation.",
+      "checklist": [
+        "Obtain the firearms import permit before the goods are shipped.",
+        "Declare the goods to Customs with the permit."
+      ]
+    },
+    {
+      "id": "explosives",
+      "title": "Explosives, fireworks and pyrotechnics",
+      "outcome": "restricted",
+      "hs_prefixes": [
+        "3601",
+        "3602",
+        "3603",
+        "3604"
+      ],
+      "keywords": [
+        "explosive",
+        "explosives",
+        "firework",
+        "fireworks",
+        "firecracker",
+        "firecrackers",
+        "detonator",
+        "detonators",
+        "gunpowder",
+        "pyrotechnic",
+        "pyrotechnics",
+        "dynamite"
+      ],
+      "agencies": [
+        "Commissioner of Police (sample reference)",
+        "Customs and Excise Division"
+      ],
+      "permits": [
+        "Explosives import permit (sample reference)"
+      ],
+      "summary": "Explosives and pyrotechnics are restricted and need prior authorisation.",
+      "checklist": [
+        "Obtain the explosives permit before shipment.",
+        "Check carrier rules: most couriers refuse explosives and fireworks."
+      ]
+    },
+    {
+      "id": "pharmaceuticals",
+      "title": "Medicines, pharmaceuticals and supplements",
+      "outcome": "restricted",
+      "hs_prefixes": [
+        "3001",
+        "3002",
+        "3003",
+        "3004"
+      ],
+      "keywords": [
+        "medicine",
+        "medicines",
+        "medication",
+        "prescription drug",
+        "prescription drugs",
+        "pharmaceutical",
+        "pharmaceuticals",
+        "antibiotic",
+        "antibiotics",
+        "insulin",
+        "vaccine",
+        "vaccines",
+        "vitamins",
+        "vitamin",
+        "supplement",
+        "supplements",
+        "dietary supplement"
+      ],
+      "agencies": [
+        "Chemistry, Food and Drugs Division, Ministry of Health (sample reference)"
+      ],
+      "permits": [
+        "Drug import approval or registration where required (sample reference)"
+      ],
+      "summary": "Medicines and some health products are restricted and may need approval or registration.",
+      "checklist": [
+        "Check whether the product is registered and whether approval is needed.",
+        "Keep the prescription and original labelled packaging for personal medication."
+      ]
+    },
+    {
+      "id": "plants",
+      "title": "Plants, seeds, bulbs and plant products",
+      "outcome": "restricted",
+      "hs_prefixes": [
+        "06",
+        "07",
+        "08",
+        "10",
+        "12"
+      ],
+      "keywords": [
+        "plant",
+        "plants",
+        "seed",
+        "seeds",
+        "bulb",
+        "bulbs",
+        "seedling",
+        "seedlings",
+        "cutting",
+        "cuttings",
+        "soil",
+        "fresh fruit",
+        "fresh vegetables",
+        "grain",
+        "grains"
+      ],
+      "agencies": [
+        "Plant Quarantine Unit, Ministry of Agriculture, Land and Fisheries (sample reference)"
+      ],
+      "permits": [
+        "Plant import permit (sample reference)",
+        "Phytosanitary certificate from the exporting country (sample reference)"
+      ],
+      "summary": "Plants, seeds and plant products are restricted to protect against pests and disease.",
+      "checklist": [
+        "Apply for a plant import permit before shipment.",
+        "Obtain a phytosanitary certificate from the exporting country.",
+        "Declare the goods for inspection on arrival."
+      ]
+    },
+    {
+      "id": "live-animals",
+      "title": "Live animals",
+      "outcome": "restricted",
+      "hs_prefixes": [
+        "01"
+      ],
+      "keywords": [
+        "live animal",
+        "live animals",
+        "puppy",
+        "puppies",
+        "kitten",
+        "kittens",
+        "live bird",
+        "live birds",
+        "live fish",
+        "reptile",
+        "reptiles",
+        "livestock",
+        "pet bird"
+      ],
+      "agencies": [
+        "Animal Health Division, Ministry of Agriculture, Land and Fisheries (sample reference)"
+      ],
+      "permits": [
+        "Animal import permit (sample reference)",
+        "Veterinary health certificate (sample reference)"
+      ],
+      "summary": "Live animals are restricted and need veterinary clearance.",
+      "checklist": [
+        "Apply for an animal import permit before shipment.",
+        "Obtain a veterinary health certificate.",
+        "Check quarantine requirements."
+      ]
+    },
+    {
+      "id": "animal-products",
+      "title": "Meat, dairy and other animal products",
+      "outcome": "restricted",
+      "hs_prefixes": [
+        "02",
+        "04",
+        "05",
+        "1601",
+        "1602"
+      ],
+      "keywords": [
+        "meat",
+        "beef",
+        "pork",
+        "poultry",
+        "chicken",
+        "sausage",
+        "sausages",
+        "cheese",
+        "milk powder",
+        "butter",
+        "eggs",
+        "honey",
+        "leather hide",
+        "animal feed",
+        "pet food"
+      ],
+      "agencies": [
+        "Animal Health Division, Ministry of Agriculture, Land and Fisheries (sample reference)"
+      ],
+      "permits": [
+        "Animal product import permit (sample reference)",
+        "Veterinary certificate from the exporting country (sample reference)"
+      ],
+      "summary": "Meat, dairy and other animal products are restricted for animal health reasons.",
+      "checklist": [
+        "Apply for an animal product import permit before shipment.",
+        "Obtain a veterinary certificate from the exporting country."
+      ]
+    },
+    {
+      "id": "pesticides",
+      "title": "Pesticides and toxic chemicals",
+      "outcome": "restricted",
+      "hs_prefixes": [
+        "3808"
+      ],
+      "keywords": [
+        "pesticide",
+        "pesticides",
+        "insecticide",
+        "herbicide",
+        "fungicide",
+        "rodenticide",
+        "weed killer",
+        "weedkiller"
+      ],
+      "agencies": [
+        "Pesticides and Toxic Chemicals Control Board (sample reference)"
+      ],
+      "permits": [
+        "Pesticide import licence or registration (sample reference)"
+      ],
+      "summary": "Pesticides and toxic chemicals are restricted and may need registration.",
+      "checklist": [
+        "Check registration and licensing before shipment.",
+        "Include the safety data sheet."
+      ]
+    },
+    {
+      "id": "radio-equipment",
+      "title": "Radio, wireless and telecommunications equipment",
+      "outcome": "restricted",
+      "hs_prefixes": [
+        "8517",
+        "8525.60",
+        "8526"
+      ],
+      "keywords": [
+        "router",
+        "routers",
+        "wifi router",
+        "wi-fi router",
+        "wireless router",
+        "walkie talkie",
+        "walkie-talkie",
+        "two-way radio",
+        "radio transmitter",
+        "transmitter",
+        "cb radio",
+        "ham radio",
+        "satellite phone",
+        "modem",
+        "drone",
+        "drones",
+        "quadcopter"
+      ],
+      "agencies": [
+        "Telecommunications Authority of Trinidad and Tobago (sample reference)"
+      ],
+      "permits": [
+        "Equipment approval or import authorisation for radio equipment (sample reference)"
+      ],
+      "summary": "Radio and wireless equipment may need type approval or authorisation before import.",
+      "checklist": [
+        "Check whether the equipment needs approval or authorisation.",
+        "Keep the model number and technical specifications."
+      ]
+    },
+    {
+      "id": "alcohol",
+      "title": "Alcoholic beverages",
+      "outcome": "restricted",
+      "hs_prefixes": [
+        "2203",
+        "2204",
+        "2205",
+        "2206",
+        "2207",
+        "2208"
+      ],
+      "keywords": [
+        "beer",
+        "wine",
+        "rum",
+        "whisky",
+        "whiskey",
+        "vodka",
+        "gin",
+        "tequila",
+        "liqueur",
+        "brandy",
+        "spirits",
+        "alcoholic"
+      ],
+      "agencies": [
+        "Customs and Excise Division",
+        "Ministry of Trade and Industry (sample reference)"
+      ],
+      "permits": [
+        "Import licence for alcoholic beverages where required (sample reference)"
+      ],
+      "summary": "Alcoholic beverages are restricted and attract excise duty.",
+      "checklist": [
+        "Check whether an import licence is required.",
+        "Budget for customs duty, excise duty and VAT."
+      ]
+    },
+    {
+      "id": "tobacco",
+      "title": "Tobacco and tobacco products",
+      "outcome": "restricted",
+      "hs_prefixes": [
+        "24"
+      ],
+      "keywords": [
+        "tobacco",
+        "cigarette",
+        "cigarettes",
+        "cigar",
+        "cigars",
+        "rolling tobacco",
+        "shisha",
+        "hookah tobacco",
+        "e-cigarette",
+        "e-cigarettes",
+        "vape",
+        "vapes",
+        "e-liquid"
+      ],
+      "agencies": [
+        "Customs and Excise Division",
+        "Ministry of Trade and Industry (sample reference)"
+      ],
+      "permits": [
+        "Import licence for tobacco products where required (sample reference)"
+      ],
+      "summary": "Tobacco products are restricted and attract excise duty.",
+      "checklist": [
+        "Check whether an import licence is required.",
+        "Budget for customs duty, excise duty and VAT."
+      ]
+    },
+    {
+      "id": "used-tyres",
+      "title": "Used or retreaded tyres",
+      "outcome": "restricted",
+      "hs_prefixes": [
+        "4012"
+      ],
+      "keywords": [
+        "used tyre",
+        "used tyres",
+        "used tire",
+        "used tires",
+        "retreaded tyre",
+        "retreaded tyres",
+        "retreaded tire",
+        "retreaded tires",
+        "second hand tyres",
+        "second-hand tyres"
+      ],
+      "agencies": [
+        "Ministry of Trade and Industry (sample reference)",
+        "Customs and Excise Division"
+      ],
+      "permits": [
+        "Import licence where required (sample reference)"
+      ],
+      "summary": "Used and retreaded tyres are restricted.",
+      "checklist": [
+        "Check licensing requirements before shipment."
+      ]
+    },
+    {
+      "id": "left-hand-drive",
+      "title": "Left-hand drive vehicles",
+      "outcome": "restricted",
+      "hs_prefixes": [],
+      "keywords": [
+        "left hand drive",
+        "left-hand drive",
+        "lhd vehicle",
+        "lhd car"
+      ],
+      "agencies": [
+        "Ministry of Trade and Industry (sample reference)",
+        "Licensing Authority (sample reference)"
+      ],
+      "permits": [
+        "Import approval for left-hand drive vehicles where permitted (sample reference)"
+      ],
+      "summary": "Left-hand drive vehicles are restricted.",
+      "checklist": [
+        "Confirm whether the vehicle may be imported and what approval is needed."
+      ]
+    },
+    {
+      "id": "used-goods",
+      "title": "Used clothing and household goods",
+      "outcome": "review",
+      "hs_prefixes": [
+        "6309"
+      ],
+      "keywords": [
+        "used clothing",
+        "second hand clothing",
+        "second-hand clothing",
+        "used clothes",
+        "second hand clothes",
+        "used household goods"
+      ],
+      "agencies": [
+        "Ministry of Trade and Industry (sample reference)",
+        "Customs and Excise Division"
+      ],
+      "permits": [],
+      "summary": "Used clothing and household goods may be subject to conditions; check before shipping.",
+      "checklist": [
+        "Confirm the conditions that apply to used goods before shipment."
+      ]
+    }
+  ]
+}
