@@ -8,6 +8,8 @@ import tt.landedtt.gateway.Json.numOrNull
 import tt.landedtt.gateway.Json.objOrNull
 import tt.landedtt.gateway.Json.strOrNull
 
+data class CustomRates(val dutyPct: Double, val optPct: Double, val vatPct: Double)
+
 data class Dimensions(val lengthIn: Double, val widthIn: Double, val heightIn: Double)
 
 /** Validated input for POST /v1/landed-quote. */
@@ -22,8 +24,23 @@ data class QuoteRequest(
     val dimensions: Dimensions?,
     val includeForwarders: Boolean,
     val forwarderMode: String,
+    val customRates: CustomRates? = null,
+    val includeBreakdown: Boolean = false,
+    val includeCompliance: Boolean = false,
+    val complianceDescription: String? = null,
 ) {
-    fun toJson(): JsonObject = Json.obj(
+    fun toJson(): JsonObject = normalized().apply {
+        customRates?.let {
+            addProperty("custom_duty_pct", it.dutyPct)
+            addProperty("custom_opt_pct", it.optPct)
+            addProperty("custom_vat_pct", it.vatPct)
+        }
+        if (includeBreakdown) addProperty("include_breakdown", true)
+        if (includeCompliance) addProperty("include_compliance", true)
+        complianceDescription?.let { addProperty("compliance_description", it) }
+    }
+
+    private fun normalized(): JsonObject = Json.obj(
         "description" to description,
         "category" to category,
         "item_value_usd" to itemValueUsd,
@@ -97,7 +114,28 @@ data class QuoteRequest(
             val mode = (string(body, "forwarder_mode") ?: "all").lowercase()
             if (mode !in setOf("air", "sea", "all")) invalid("forwarder_mode must be air, sea or all")
 
+            val rateKeys = listOf("custom_duty_pct", "custom_opt_pct", "custom_vat_pct")
+            val rates = rateKeys.map { number(body, it) }
+            val customRates = if (rates.any { it != null }) {
+                if (category != "custom") invalid("custom tax percentages require category to be custom")
+                rateKeys.zip(rates).forEach { (key, rate) ->
+                    if (rate == null || !rate.isFinite() || rate < 0 || rate > 100) {
+                        invalid("$key must be a number between 0 and 100")
+                    }
+                }
+                CustomRates(rates[0]!!, rates[1]!!, rates[2]!!)
+            } else null
+
+            val complianceDescription = string(body, "compliance_description")
+            if (complianceDescription != null && complianceDescription.length > 200) {
+                invalid("compliance_description must be at most 200 characters")
+            }
+
             return QuoteRequest(
+                customRates = customRates,
+                includeBreakdown = boolean(body, "include_breakdown", false),
+                includeCompliance = boolean(body, "include_compliance", false),
+                complianceDescription = complianceDescription,
                 description = description,
                 category = category,
                 itemValueUsd = value,

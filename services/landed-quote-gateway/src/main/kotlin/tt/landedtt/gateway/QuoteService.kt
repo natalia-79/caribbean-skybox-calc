@@ -59,6 +59,11 @@ class QuoteService(
             "pre_alerted" to req.preAlerted,
             "fx_rate" to req.fxRate,
         )
+        req.customRates?.let {
+            engineBody.addProperty("custom_duty_pct", it.dutyPct)
+            engineBody.addProperty("custom_opt_pct", it.optPct)
+            engineBody.addProperty("custom_vat_pct", it.vatPct)
+        }
         if (useCustomRates && classification.match != null) {
             engineBody.addProperty("custom_duty_pct", classification.match.numOrNull("duty_pct") ?: 0.0)
             engineBody.addProperty("custom_opt_pct", classification.match.numOrNull("opt_pct") ?: 0.0)
@@ -80,13 +85,19 @@ class QuoteService(
         val best = comparison.objOrNull("best")
         val bestFreight = best?.let { freightForCif(it) }
 
-        val fxFuture = CompletableFuture.supplyAsync({ fxAudit(req, category, useCustomRates, bestFreight, requestId) }, executor)
+        val fxFuture = CompletableFuture.supplyAsync({ fxAudit(req, category, useCustomRates || req.customRates != null, bestFreight, requestId) }, executor)
+        val complianceFuture = if (req.includeCompliance)
+            CompletableFuture.supplyAsync({ compliance(req, category, requestId) }, executor)
+        else null
         val freightFuture = CompletableFuture.supplyAsync({ forwarders(req, requestId) }, executor)
         val fx = fxFuture.join()
         val forwarders = freightFuture.join()
 
+        val compliance = complianceFuture?.join()
+
         warnings += fx.warnings
         warnings += forwarders.warnings
+        compliance?.let { warnings += it.warnings }
         if (classification.source == "tariff-matcher" && classification.match != null) {
             val confidence = classification.match.numOrNull("confidence")
             if (confidence != null && confidence < 0.6) {
@@ -108,15 +119,23 @@ class QuoteService(
             "vat_pct" to comparison.get("vat_pct"),
         ))
         out.add("couriers", couriersJson(comparison))
+        if (req.includeBreakdown) {
+            val full = JsonObject()
+            full.copyKeys(comparison, "duty_pct", "opt_pct", "vat_pct", "ranked", "unranked")
+            out.add("comparison", full)
+        }
         out.add("fx_audit", fx.section)
         out.add("freight_forwarders", forwarders.section)
+        compliance?.let { out.add("import_compliance", it.section) }
         out.add("warnings", Json.arr(warnings))
-        out.add("sources", Json.obj(
+        val sources = Json.obj(
             "tariff_matcher" to "services/tariff-matcher (Rust)",
             "rate_engine" to "services/rate-engine (Go)",
             "fx_audit" to "services/fx-audit (Python)",
             "freight_quotes" to "services/freight-quotes (C# / .NET)",
-        ))
+        )
+        if (compliance != null) sources.addProperty("import_compliance", "services/import-compliance (Go)")
+        out.add("sources", sources)
         out.addProperty(
             "disclaimer",
             "Estimates only. Customs assesses the final charges, and forwarder figures use example rate cards.",
@@ -287,6 +306,58 @@ class QuoteService(
         section.copyKeys(r, "cheapest_forwarder_id", "cheapest_mode", "rates_label", "disclaimer")
         section.addProperty("dimensions_supplied", req.dimensions != null)
         section.add("quotes", quotes)
+        return Section(section)
+    }
+
+    private fun compliance(req: QuoteRequest, category: String, requestId: String): Section {
+        val baseUrl = cfg.importComplianceUrl
+            ?: return Section(Json.obj("status" to "unavailable", "reason" to "import compliance screening is disabled"))
+        val descriptions = listOfNotNull(req.description, req.complianceDescription).distinct()
+        if (descriptions.any { it.toByteArray(Charsets.UTF_8).size > 300 }) {
+            return Section(
+                Json.obj("status" to "unavailable", "reason" to "description is too long for import screening"),
+                listOf("Import screening was skipped because the description is too long."),
+            )
+        }
+        val items = JsonArray()
+        for (description in descriptions.ifEmpty { listOf<String?>(null) }) {
+            val item = JsonObject()
+            description?.let { item.addProperty("description", it) }
+            item.addProperty("category", category)
+            items.add(item)
+        }
+        val res = client.post(
+            "import-compliance", baseUrl, "/api/v1/compliance/check",
+            Json.obj("reference" to "landed-quote", "items" to items), requestId,
+        )
+        if (!res.ok) {
+            return Section(
+                Json.obj("status" to "unavailable", "reason" to res.reason()),
+                listOf("Import compliance unavailable (${res.reason()}); import screening was skipped."),
+            )
+        }
+        val body = res.body!!
+        val outcome = body.strOrNull("outcome")
+        if (outcome !in setOf("clear", "review", "restricted", "prohibited") || body.arrOrNull("items") == null) {
+            return Section(
+                Json.obj("status" to "unavailable", "reason" to "import compliance returned an invalid response"),
+                listOf("Import compliance returned an invalid response; import screening was skipped."),
+            )
+        }
+        val flags = JsonArray()
+        body.arrOrNull("items")!!.forEach { el ->
+            val rules = el.takeIf { it.isJsonObject }?.asJsonObject?.arrOrNull("matched_rules")
+            rules?.forEach { rule ->
+                rule.takeIf { it.isJsonObject }?.asJsonObject?.let { r ->
+                    val flag = JsonObject()
+                    flag.copyKeys(r, "id", "title", "outcome", "agencies", "permits", "summary")
+                    flags.add(flag)
+                }
+            }
+        }
+        val section = Json.obj("status" to "ok", "outcome" to outcome)
+        section.add("flags", flags)
+        section.copyKeys(body, "required_permits", "ruleset", "warnings")
         return Section(section)
     }
 

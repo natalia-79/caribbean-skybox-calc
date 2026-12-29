@@ -12,6 +12,7 @@ data class Config(
     val upstreamTimeout: Duration = Duration.ofMillis(4000),
     val allowedOrigins: List<String> = listOf("*"),
     val version: String = "dev",
+    val importComplianceUrl: String? = "http://localhost:8086",
 ) {
     companion object {
         fun fromEnv(env: Map<String, String> = System.getenv()): Config {
@@ -24,8 +25,12 @@ data class Config(
                 it.toLongOrNull()?.takeIf { t -> t in 100..60_000 }
                     ?: throw IllegalArgumentException("UPSTREAM_TIMEOUT_MS must be between 100 and 60000")
             } ?: 4000
-            val origins = (env["CORS_ALLOWED_ORIGINS"] ?: "*").split(',').map { it.trim() }.filter { it.isNotEmpty() }
+            val origins = (env["CORS_ALLOWED_ORIGINS"] ?: "*").split(',')
+                .map { it.trim().trimEnd('/') }
+                .filter { it.isNotEmpty() }
             return Config(
+                importComplianceUrl = if (env["IMPORT_COMPLIANCE_URL"]?.trim()?.equals("off", ignoreCase = true) == true) null
+                    else url("IMPORT_COMPLIANCE_URL", "http://localhost:8086"),
                 port = port,
                 rateEngineUrl = url("RATE_ENGINE_URL", "http://localhost:8081"),
                 tariffMatcherUrl = url("TARIFF_MATCHER_URL", "http://localhost:8082"),

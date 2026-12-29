@@ -183,14 +183,16 @@ class GatewayServer(
         val allowed = cfg.allowedOrigins
         val value = when {
             "*" in allowed -> "*"
-            origin != null && origin in allowed -> origin
+            origin != null && allowed.any { it.equals(origin, ignoreCase = true) } -> origin
             else -> null
         }
+        if ("*" !in allowed) exchange.responseHeaders.add("Vary", "Origin")
         if (value != null) {
             exchange.responseHeaders.set("Access-Control-Allow-Origin", value)
             exchange.responseHeaders.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            exchange.responseHeaders.set("Access-Control-Allow-Headers", "Content-Type, X-Request-Id")
+            exchange.responseHeaders.set("Access-Control-Allow-Headers", "Content-Type, Accept, X-Request-Id")
             exchange.responseHeaders.set("Access-Control-Expose-Headers", "X-Request-Id")
+            exchange.responseHeaders.set("Access-Control-Max-Age", "600")
         }
     }
 
