@@ -1632,3 +1632,96 @@ summary:focus-visible {
     margin: 0;
   }
 }
+
+/* ---------- Live quote and import screening ---------- */
+.results-column {
+  min-width: 0;
+}
+
+.quote-indicator {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+  font-size: 0.85rem;
+}
+
+.quote-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.quote-badge::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.quote-indicator[data-status='live'] .quote-badge {
+  color: var(--good);
+  background: #e8f4ec;
+  border-color: #b8dcc5;
+}
+
+.screening-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 1rem 0;
+}
+
+.compliance-panel {
+  margin-top: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.compliance-panel h2 {
+  margin-bottom: 0.5rem;
+  font-size: 1.5rem;
+}
+
+.compliance-outcome {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.compliance-panel[data-outcome='restricted'] .compliance-outcome,
+.compliance-panel[data-outcome='review'] .compliance-outcome {
+  color: var(--warn);
+}
+
+.compliance-panel[data-outcome='prohibited'] .compliance-outcome {
+  color: var(--red);
+}
+
+.compliance-flags {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.compliance-flags li {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.compliance-flags p {
+  margin: 0.3rem 0 0;
+}
+
+.compliance-disclaimer {
+  margin-top: 0.75rem;
+}

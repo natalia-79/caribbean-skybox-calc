@@ -38,6 +38,9 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Gateway client and fallback tests
+        run: npm run test:web-gateway
+
       - name: Production build
         run: npm run build
 
@@ -437,6 +440,10 @@ jobs:
             -d '{"items":[{"description":"wifi router","hs_code":"8517.62"},{"description":"tomato seeds"}]}' \
             | tee /tmp/compliance.json | grep -q '"outcome":"restricted"'
           grep -q 'Plant import permit' /tmp/compliance.json
+          curl -fsS localhost:8080/gateway-config | grep -q '"gateway_url":"/gateway"'
+          curl -fsS -X POST localhost:8080/gateway/v1/landed-quote -H 'Content-Type: application/json' \
+            -d '{"category":"custom","custom_duty_pct":5,"custom_opt_pct":7,"custom_vat_pct":12.5,"item_value_usd":20,"weight_lb":1,"include_breakdown":true,"include_compliance":true,"compliance_description":"tomato seeds","include_forwarders":false}' \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["comparison"]["duty_pct"] == 5; assert d["comparison"]["ranked"][0]["lines"]; assert d["import_compliance"]["status"] == "ok"; assert d["import_compliance"]["outcome"] == "restricted"'
           docker compose down -v
 
   manifests:
@@ -471,3 +478,4 @@ jobs:
           bash -n scripts/freight-quotes.sh
           bash -n scripts/landed-quote-gateway.sh
           bash -n scripts/import-compliance.sh
+          sh -n scripts/web-gateway-dns.sh

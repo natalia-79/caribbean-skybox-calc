@@ -30,7 +30,7 @@ spec:
         - protocol: TCP
           port: 53
 ---
-# Web accepts traffic from the ingress controller and may call the rate engine.
+# Web accepts traffic from the ingress controller and may call the rate engine and landed-quote gateway.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -59,6 +59,13 @@ spec:
       ports:
         - protocol: TCP
           port: 8081
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: landed-quote-gateway
+      ports:
+        - protocol: TCP
+          port: 8085
 ---
 # Rate engine accepts traffic from web pods, the landed-quote gateway and Prometheus, and may reach PostgreSQL.
 apiVersion: networking.k8s.io/v1
@@ -221,6 +228,9 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: prometheus
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: web
       ports:
         - protocol: TCP
           port: 8085
@@ -253,6 +263,13 @@ spec:
       ports:
         - protocol: TCP
           port: 8084
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: import-compliance
+      ports:
+        - protocol: TCP
+          port: 8086
 ---
 # Import compliance accepts traffic from web pods, the landed-quote gateway and Prometheus.
 # It is stateless and needs no egress beyond DNS (allowed for every pod above).

@@ -59,7 +59,7 @@ interface ApiQuote {
   badges: string[] | null
 }
 
-interface ApiComparison {
+export interface ApiComparison {
   duty_pct: number
   opt_pct: number
   vat_pct: number

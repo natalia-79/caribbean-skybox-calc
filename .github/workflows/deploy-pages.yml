@@ -45,6 +45,8 @@ jobs:
         run: npm run build
         env:
           GITHUB_PAGES: 'true'
+          VITE_LANDED_QUOTE_GATEWAY_URL: ${{ vars.LANDED_QUOTE_GATEWAY_URL }}
+          VITE_LANDED_QUOTE_TIMEOUT_MS: ${{ vars.LANDED_QUOTE_TIMEOUT_MS }}
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

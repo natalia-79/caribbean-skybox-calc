@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config'
 // scripts/dev.bat. When the engine is not running the proxy returns an error and
 // the app falls back to in-browser calculation.
 const rateEnginePort = process.env.RATE_ENGINE_PORT ?? '8081'
+const gatewayPort = process.env.LANDED_QUOTE_GATEWAY_PORT ?? '8085'
 
 // GitHub Pages serves the app under /caribbean-skybox-calc/; local and Docker builds stay at /.
 export default defineConfig({
@@ -12,6 +13,11 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
+      '/gateway': {
+        target: 'http://localhost:' + gatewayPort,
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/gateway/, ''),
+      },
       '/api': {
         target: `http://localhost:${rateEnginePort}`,
         changeOrigin: true,

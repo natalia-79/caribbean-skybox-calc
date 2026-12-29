@@ -52,6 +52,21 @@ spec:
                 configMapKeyRef:
                   name: landedtt-config
                   key: RATE_ENGINE_UPSTREAM
+            - name: LANDED_QUOTE_GATEWAY_UPSTREAM
+              valueFrom:
+                configMapKeyRef:
+                  name: landedtt-config
+                  key: LANDED_QUOTE_GATEWAY_UPSTREAM
+            - name: WEB_GATEWAY_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: landedtt-config
+                  key: WEB_GATEWAY_URL
+            - name: WEB_GATEWAY_TIMEOUT_MS
+              valueFrom:
+                configMapKeyRef:
+                  name: landedtt-config
+                  key: WEB_GATEWAY_TIMEOUT_MS
           livenessProbe:
             httpGet:
               path: /healthz

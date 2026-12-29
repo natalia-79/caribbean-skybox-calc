@@ -6,8 +6,15 @@ import { Directory } from './components/Directory'
 import { Faq } from './components/Faq'
 import { Footer } from './components/Footer'
 import { Header, type Section } from './components/Header'
+import { CompliancePanel, QuoteIndicator } from './components/QuoteStatus'
 import { ResultsList } from './components/ResultsList'
 import { compareViaApi, type EngineSource } from './engine/api'
+import {
+  getGatewayConfig,
+  resolveGatewayQuote,
+  type FallbackReason,
+  type ResolvedQuote,
+} from './engine/gateway'
 import { compareCouriers, defaultInputs } from './engine/calculator'
 import type { CalculatorInputs, ComparisonResult } from './engine/types'
 import { inputsFromSearch, searchFromInputs, shareUrl } from './engine/urlState'
@@ -41,6 +48,16 @@ function initialTexts(): { value: string; weight: string } {
   }
 }
 
+function fallbackMessage(reason: FallbackReason | null): string {
+  if (reason === 'timeout') {
+    return 'The live quote service took too long to respond. Quotes calculated in your browser.'
+  }
+  if (reason === 'unavailable' || reason === 'invalid-response') {
+    return 'The live quote service is unavailable. Quotes calculated in your browser.'
+  }
+  return 'Quotes calculated in your browser.'
+}
+
 export default function App() {
   const [inputs, setInputs] = useState<CalculatorInputs>(() =>
     inputsFromSearch(typeof window === 'undefined' ? '' : window.location.search),
@@ -49,6 +66,8 @@ export default function App() {
   const [section, setSection] = useState<Section>(sectionFromHash)
   const [copied, setCopied] = useState(false)
   const [helperResetKey, setHelperResetKey] = useState(0)
+  const [itemDescription, setItemDescription] = useState('')
+  const [gatewayEnabled, setGatewayEnabled] = useState(false)
   // The floating mobile summary would otherwise cover the package form on phones,
   // so it only appears once the form has scrolled out of view.
   const [formInView, setFormInView] = useState(true)
@@ -68,22 +87,74 @@ export default function App() {
   )
 
   const browserResult = useMemo(() => compareCouriers(effectiveInputs), [effectiveInputs])
-  const [apiResult, setApiResult] = useState<ComparisonResult | null>(null)
-  const result = (ready ? apiResult : null) ?? browserResult
-  const engineSource: EngineSource = apiResult ? 'rate-engine' : 'browser'
+  const [remote, setRemote] = useState<{
+    inputs: CalculatorInputs
+    description: string
+    comparison: ComparisonResult | null
+    gateway: ResolvedQuote | null
+  } | null>(null)
+  const current =
+    ready && remote && remote.inputs === effectiveInputs && remote.description === itemDescription
+      ? remote
+      : null
+  const liveGateway = current?.gateway?.source === 'gateway' ? current.gateway : null
+  const result = liveGateway?.comparison ?? current?.comparison ?? browserResult
+  const engineSource: EngineSource | 'gateway' = liveGateway
+    ? 'gateway'
+    : current?.comparison
+      ? 'rate-engine'
+      : 'browser'
+
+  useEffect(() => {
+    let active = true
+    void getGatewayConfig().then((config) => {
+      if (active) setGatewayEnabled(config.url !== null)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
-      compareViaApi(effectiveInputs, controller.signal).then((remote) => {
-        if (!controller.signal.aborted) setApiResult(remote)
+      void (async () => {
+        const config = await getGatewayConfig()
+        if (controller.signal.aborted) return
+        if (config.url !== null || config.invalid) {
+          if (!ready) return
+          const gateway = await resolveGatewayQuote(effectiveInputs, config, {
+            signal: controller.signal,
+            description: itemDescription,
+          })
+          if (!controller.signal.aborted) {
+            setRemote({
+              inputs: effectiveInputs,
+              description: itemDescription,
+              comparison: null,
+              gateway,
+            })
+          }
+          return
+        }
+        const comparison = await compareViaApi(effectiveInputs, controller.signal)
+        if (!controller.signal.aborted) {
+          setRemote({
+            inputs: effectiveInputs,
+            description: itemDescription,
+            comparison,
+            gateway: null,
+          })
+        }
+      })().catch(() => {
+        // Superseded requests are aborted when the inputs change or the form is cleared.
       })
     }, 150)
     return () => {
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [effectiveInputs, ready])
+  }, [effectiveInputs, ready, itemDescription])
 
   useEffect(() => {
     const form = layoutRef.current?.querySelector('.form-panel')
@@ -125,6 +196,8 @@ export default function App() {
 
   function clearCalculator() {
     const defaults = defaultInputs()
+    setItemDescription('')
+    setRemote(null)
     setTexts({ value: '', weight: '' })
     setInputs({
       ...defaults,
@@ -192,15 +265,25 @@ export default function App() {
             onCopyLink={copyLink}
             copied={copied}
             helperResetKey={helperResetKey}
+            screening={
+              gatewayEnabled ? { value: itemDescription, onChange: setItemDescription } : undefined
+            }
           />
-          <ResultsList result={result} ready={ready} />
+          <div className="results-column">
+            {ready ? <QuoteIndicator live={engineSource !== 'browser'} /> : null}
+            <ResultsList result={result} ready={ready} />
+          </div>
         </section>
 
         <p className="engine-source wrap" data-engine={engineSource}>
-          {engineSource === 'rate-engine'
-            ? 'Quotes calculated by the LandedTT rate engine API.'
-            : 'Quotes calculated in your browser.'}
+          {engineSource === 'gateway'
+            ? 'Quotes calculated by the LandedTT landed quote service.'
+            : engineSource === 'rate-engine'
+              ? 'Quotes calculated by the LandedTT rate engine API.'
+              : fallbackMessage(current?.gateway?.fallbackReason ?? null)}
         </p>
+
+        {liveGateway ? <CompliancePanel compliance={liveGateway.compliance} /> : null}
 
         <Directory />
         <CompareTable />

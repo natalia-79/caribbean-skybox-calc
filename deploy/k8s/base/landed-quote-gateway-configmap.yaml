@@ -11,5 +11,6 @@ data:
   TARIFF_MATCHER_URL: 'http://tariff-matcher:8082'
   FX_AUDIT_URL: 'http://fx-audit:8083'
   FREIGHT_QUOTES_URL: 'http://freight-quotes:8084'
+  IMPORT_COMPLIANCE_URL: 'http://import-compliance:8086'
   UPSTREAM_TIMEOUT_MS: '4000'
   CORS_ALLOWED_ORIGINS: 'https://landedtt.example'

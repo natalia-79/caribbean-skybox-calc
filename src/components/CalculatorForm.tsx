@@ -16,6 +16,7 @@ interface CalculatorFormProps {
   onCopyLink: () => void
   copied: boolean
   helperResetKey: number
+  screening?: { value: string; onChange: (value: string) => void }
 }
 
 export function CalculatorForm({
@@ -29,6 +30,7 @@ export function CalculatorForm({
   onCopyLink,
   copied,
   helperResetKey,
+  screening,
 }: CalculatorFormProps) {
   const [moreOpen, setMoreOpen] = useState(false)
   const selectedCategory = dataset.categories.find((item) => item.category === inputs.category)
@@ -39,6 +41,7 @@ export function CalculatorForm({
   }
 
   function applyHelper(match: HelperMatch) {
+    screening?.onChange(match.item.slice(0, 200))
     if (match.custom) {
       onChange({
         ...inputs,
@@ -118,7 +121,10 @@ export function CalculatorForm({
         <select
           id="product-category"
           value={inputs.category}
-          onChange={(event) => update('category', event.target.value)}
+          onChange={(event) => {
+            screening?.onChange('')
+            update('category', event.target.value)
+          }}
         >
           {dataset.categories.map((category) => (
             <option key={category.category} value={category.category}>
@@ -169,6 +175,24 @@ export function CalculatorForm({
           </p>
         )}
       </div>
+
+      {screening ? (
+        <div className="screening-field">
+          <label htmlFor="screening-description">Item description (optional)</label>
+          <input
+            id="screening-description"
+            type="text"
+            maxLength={200}
+            placeholder="e.g. wifi router, vitamins, tomato seeds"
+            value={screening.value}
+            onChange={(event) => screening.onChange(event.target.value)}
+            aria-describedby="screening-description-hint"
+          />
+          <small id="screening-description-hint" className="hint">
+            Used to check for import restrictions and permits.
+          </small>
+        </div>
+      ) : null}
 
       <fieldset className="dest-field">
         <legend>Island</legend>
