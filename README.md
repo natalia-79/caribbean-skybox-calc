@@ -61,6 +61,12 @@ flowchart LR
   User["Browser"] --> Ingress["Ingress / Nginx"]
   Ingress --> Web["web: Nginx + React build"]
   Web -- "/api/*" --> API["rate-engine: Go HTTP API"]
+  Web -- "/gateway/v1/landed-quote" --> GW["landed-quote-gateway: Kotlin"]
+  GW --> API
+  GW --> TM["tariff-matcher: Rust"]
+  GW --> FX["fx-audit: Python"]
+  GW --> FQ["freight-quotes: C#"]
+  GW --> IC["import-compliance: Go"]
   API --> Engine["internal/calculator"]
   Engine --> Data["embedded tt-skybox-data.json"]
   API -. "optional quote history" .-> PG[("PostgreSQL")]
@@ -89,7 +95,20 @@ flowchart LR
 
 ### How the web app chooses an engine
 
-The web app calculates quotes in the browser first, then asks `POST /api/v1/compare` for the same shipment. When the API answers with JSON, its result is shown and the page notes that quotes came from the rate engine. When the site is opened statically (for example from a static host or a plain file preview) or the API is unavailable, the browser result stays on screen, so the site works without a backend. Nginx returns `503` JSON for `/api/` when the rate engine is down, which triggers the same fallback.
+The web app calculates quotes in the browser first. When the landed-quote gateway is configured, it then sends `POST /v1/landed-quote` with the same shipment and requests the full cost breakdown and import screening. A successful response is shown as **Live quote**, together with any restricted or prohibited item flags and required permits returned by the Go import compliance service. Shoppers can enter an optional item description, such as "wifi router" or "tomato seeds", to screen a specific item; the description does not change the selected customs category or price.
+
+If the gateway times out, cannot be reached, or returns an invalid response, the calculator keeps the in-browser calculation and shows **Offline estimate**. If only import screening is unavailable, the live price remains and the page says that screening was unavailable.
+
+Without a gateway, the web app asks `POST /api/v1/compare` for the same shipment. When the API answers with JSON, its result is shown and the page notes that quotes came from the rate engine. When the site is opened statically (for example from a static host or a plain file preview) or the API is unavailable, the browser result stays on screen, so the site works without a backend. Nginx returns `503` JSON for `/api/` when the rate engine is down, which triggers the same fallback. If a gateway is configured and that gateway fails, the web app falls back directly to the browser.
+
+| Setting | Default | Description |
+| ------- | ------- | ----------- |
+| `VITE_LANDED_QUOTE_GATEWAY_URL` | unset | Build-time gateway base URL, either an absolute HTTP(S) URL or a root-relative path such as `/gateway`. Takes precedence over runtime configuration; an empty value or `off` disables the gateway |
+| `VITE_LANDED_QUOTE_TIMEOUT_MS` | `8000` | Build-time timeout in milliseconds (100 to 60000) |
+| `WEB_GATEWAY_URL` | `/gateway` | Runtime gateway base URL served by the web container at `/gateway-config`; `off` disables it |
+| `WEB_GATEWAY_TIMEOUT_MS` | `8000` | Runtime timeout served by the web container |
+
+Docker Compose and Kubernetes enable the gateway automatically through the same-origin Nginx proxy. The default GitHub Pages build has no gateway and calculates in the browser. To connect GitHub Pages to a deployed HTTPS gateway, set the repository Actions variable `LANDED_QUOTE_GATEWAY_URL` (and optionally `LANDED_QUOTE_TIMEOUT_MS`), redeploy, and add `https://natalia-79.github.io` to the gateway's `CORS_ALLOWED_ORIGINS`.
 
 ## T&T customs formula
 
@@ -388,6 +407,10 @@ Request fields:
 | `fx_rate` | no | USD to TTD rate; defaults to the Central Bank selling rate |
 | `dimensions` | no | `{ "length_in": 24, "width_in": 18, "height_in": 12 }` for dimensional weight and forwarder quotes |
 | `include_forwarders` | no | Set `false` to skip forwarder quotes (default `true`) |
+| `custom_duty_pct`, `custom_opt_pct`, `custom_vat_pct` | no | All three percentages (0 to 100), with `category` set to `custom`; forwarded to the rate engine |
+| `include_breakdown` | no | Set `true` to include `comparison`, the full rate-engine result with every courier's cost lines (default `false`) |
+| `include_compliance` | no | Set `true` to screen the item with the import compliance service and include `import_compliance` (default `false`) |
+| `compliance_description` | no | Additional item description (up to 200 characters) used only for import screening |
 | `forwarder_mode` | no | `all` (default), `air` or `sea` |
 
 ```bash
@@ -406,6 +429,7 @@ The response contains the normalised `request`, the `classification` (category, 
 | `TARIFF_MATCHER_URL` | `http://localhost:8082` | Rust tariff matcher base URL |
 | `FX_AUDIT_URL` | `http://localhost:8083` | Python FX audit base URL |
 | `FREIGHT_QUOTES_URL` | `http://localhost:8084` | C# freight quotes base URL |
+| `IMPORT_COMPLIANCE_URL` | `http://localhost:8086` | Go import compliance base URL; `off` disables screening |
 | `UPSTREAM_TIMEOUT_MS` | `4000` | Timeout for each upstream call |
 | `CORS_ALLOWED_ORIGINS` | `*` | Comma-separated allowed origins |
 | `APP_VERSION` | `dev` | Version reported by `/healthz` and metrics |
@@ -418,7 +442,7 @@ Run and test locally (requires a Java 21 JDK and Gradle 8.11 or later):
 make gateway-test
 ```
 
-The service uses the JDK HTTP server and client with Gson for JSON, so it has no web framework dependency. Deployment: `services/landed-quote-gateway/Dockerfile` is a multi-stage build that runs the JUnit tests, installs the application and runs it on the Eclipse Temurin 21 JRE as UID 65532, with `--healthcheck` for `HEALTHCHECK`. The `landed-quote-gateway` Compose service publishes port 8085. `deploy/k8s/base` adds a ConfigMap, Deployment and Service for it, routes `/v1/landed-quote` on the Ingress to it, and its NetworkPolicy allows egress only to the four services it calls.
+The service uses the JDK HTTP server and client with Gson for JSON, so it has no web framework dependency. Deployment: `services/landed-quote-gateway/Dockerfile` is a multi-stage build that runs the JUnit tests, installs the application and runs it on the Eclipse Temurin 21 JRE as UID 65532, with `--healthcheck` for `HEALTHCHECK`. The `landed-quote-gateway` Compose service publishes port 8085. `deploy/k8s/base` adds a ConfigMap, Deployment and Service for it, routes `/v1/landed-quote` on the Ingress to it, and its NetworkPolicy allows egress only to the five services it calls.
 
 ## Import compliance (Go)
 
@@ -480,6 +504,8 @@ make dev            # or ./scripts/dev.sh (macOS/Linux), scripts\dev.bat (Window
 
 The dev script starts the Go rate engine on port 8081 and the Vite dev server on [http://localhost:5173](http://localhost:5173), which proxies `/api` to the rate engine. Without Go installed, only the web app starts and calculations run in the browser. Start the tariff matcher separately with `./scripts/tariff-matcher.sh serve` (port 8082). Start the FX audit service with `./scripts/fx-audit.sh serve` (port 8083). Start the freight quotes service with `./scripts/freight-quotes.sh serve` (port 8084). Start the landed quote gateway with `./scripts/landed-quote-gateway.sh serve` (port 8085) once the other services are running. Start the import compliance service with `./scripts/import-compliance.sh serve` (port 8086).
 
+To use the gateway from the Vite development server, run `VITE_LANDED_QUOTE_GATEWAY_URL=/gateway npm run dev` (macOS/Linux) or, in Windows Command Prompt, `set VITE_LANDED_QUOTE_GATEWAY_URL=/gateway && npm run dev`. Vite proxies `/gateway` to the gateway on port 8085 (`LANDED_QUOTE_GATEWAY_PORT` changes the port). Because this uses the same origin, no CORS change is needed. If the browser calls a gateway on another origin directly, list the web app's origin in the gateway's `CORS_ALLOWED_ORIGINS`.
+
 ### Docker Compose
 
 ```bash
@@ -497,7 +523,7 @@ docker compose down
 
 Override `WEB_PORT`, `RATE_ENGINE_PORT`, `TARIFF_MATCHER_PORT`, `FX_AUDIT_PORT`, `FREIGHT_QUOTES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` through the environment.
 
-The web image builds the Vite bundle and serves it from unprivileged Nginx, which reverse-proxies `/api/` to `RATE_ENGINE_UPSTREAM` (default `rate-engine:8081`). The rate engine image is a multi-stage build that produces a static binary on `distroless/static:nonroot`, runs as UID 65532 with a read-only filesystem, and uses the binary's `-healthcheck` flag for `HEALTHCHECK`.
+The web image builds the Vite bundle and serves it from unprivileged Nginx, which reverse-proxies `/api/` to `RATE_ENGINE_UPSTREAM` (default `rate-engine:8081`) and `/gateway/v1/landed-quote` to `LANDED_QUOTE_GATEWAY_UPSTREAM` (default `landed-quote-gateway:8085`). Run `WEB_GATEWAY_URL=off docker compose up --build` to disable live gateway quotes in the web app. The rate engine image is a multi-stage build that produces a static binary on `distroless/static:nonroot`, runs as UID 65532 with a read-only filesystem, and uses the binary's `-healthcheck` flag for `HEALTHCHECK`.
 
 ## Kubernetes
 
@@ -568,6 +594,7 @@ Direct commands:
 
 ```bash
 npm run typecheck && npm run lint && npm test && npm run build
+npm run test:web-gateway   # browser gateway client, fallback and live quote UI
 (cd services/rate-engine && go vet ./... && go test -race ./...)
 (cd services/tariff-matcher && cargo test --locked)
 (cd services/fx-audit && python3 -m unittest discover -s tests -v)
