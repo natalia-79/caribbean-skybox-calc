@@ -39,6 +39,7 @@ LandedTT puts 13 verified T&T skybox couriers side by side for a given item valu
 - **Clear** resets the calculator: price and weight are emptied, the category, island, pre-alert and exchange rate return to their defaults, and the results show a prompt until a price and weight are entered again.
 - **More options** keeps the pre-alert switch and the USD to TTD exchange rate tucked away until needed, so the main inputs fit on one screen.
 - **Exercise equipment.** _Exercise & fitness equipment_ (treadmills, exercise bikes, weight benches, yoga mats, resistance bands) uses 20% duty, 7% OPT and 12.5% VAT, matching "Exercise Equipment (Other)" in the courier-published government rate table. _Exercise equipment (duty & tax waived)_ covers items on the 2025 sporting equipment waiver, such as dumbbells, kettlebells, barbells, weight plates and foam rollers, at 0% duty, 0% OPT and 0% VAT.
+- **Saved quotes.** Open **Saved quotes** below the calculator to name and keep the current estimate, restore it later, or track changes across revisions. See [Saved quotes](#saved-quotes-go--postgresql).
 - **FAQ** answers common questions about landed cost, OPT, categories, volumetric weight, pre-alerts and why estimates can differ from a final invoice.
 - **About** introduces Natalia, the creator of LandedTT.
 
@@ -50,7 +51,7 @@ LandedTT puts 13 verified T&T skybox couriers side by side for a given item valu
 
 LandedTT is a Trinidad & Tobago skybox rate comparison and landed-cost calculator. Shoppers enter an item value, package weight, item category and destination, and LandedTT ranks Miami skybox couriers by estimated landed cost in TTD and USD using published courier rates and the official CIF, Duty, Online Purchase Tax and VAT formulas.
 
-The repository contains the React + TypeScript web app, a Go rate engine that serves the same calculation over HTTP, Python tooling that audits the tariff dataset, a Rust tariff matcher for customs classification and manifest estimates, a Python FX audit service for exchange-rate snapshots, batch shipment landed-cost audits and indicative C82 declaration summaries, a PostgreSQL schema for tariffs and quote history, and Docker and Kubernetes deployment configuration.
+The repository contains the React + TypeScript web app, a Go rate engine that serves the same calculation over HTTP, Python tooling that audits the tariff dataset, a Rust tariff matcher for customs classification and manifest estimates, a Python FX audit service for exchange-rate snapshots, batch shipment landed-cost audits and indicative C82 declaration summaries, a Go saved-quotes service backed by PostgreSQL, a PostgreSQL schema for tariffs and quote history, and Docker and Kubernetes deployment configuration.
 
 The single source of truth is [`src/data/tt-skybox-data.json`](src/data/tt-skybox-data.json), verified on **2026-12-19**. Rates, fees, transit times, and URLs come from that file. Unpublished fields stay `null` and are shown as **Not published**. The Go service embeds a copy of the same file, and a Go test fails if the two copies diverge.
 
@@ -67,6 +68,8 @@ flowchart LR
   GW --> FX["fx-audit: Python"]
   GW --> FQ["freight-quotes: C#"]
   GW --> IC["import-compliance: Go"]
+  GW --> SQ["saved-quotes: Go"]
+  SQ --> PG
   API --> Engine["internal/calculator"]
   Engine --> Data["embedded tt-skybox-data.json"]
   API -. "optional quote history" .-> PG[("PostgreSQL")]
@@ -87,6 +90,7 @@ flowchart LR
 | Freight quotes | `services/freight-quotes/`                                            | C# / .NET 8 HTTP API and CLI for forwarder quotes, volumetric weight and consolidation savings |
 | Landed quote gateway | `services/landed-quote-gateway/`                                | Kotlin HTTP API that aggregates classification, courier quotes, FX audit and forwarder quotes into `POST /v1/landed-quote` |
 | Import compliance | `services/import-compliance/`                                      | Go HTTP API and CLI that screens carts against sample T&T import licensing, restricted and prohibited goods rules |
+| Saved quotes | `services/saved-quotes/` | Go HTTP API for private saved quotes and revision history in PostgreSQL |
 | Data tooling   | `scripts/`, `tools/tariff-validator/`                                 | Dataset audit, tariff schedule validation and courier freight benchmarks     |
 | Database       | `db/`                                                                 | PostgreSQL schema and seed for couriers, rate tiers, fees, taxes, FX, quotes |
 | Containers     | `Dockerfile`, `services/rate-engine/Dockerfile`, `services/tariff-matcher/Dockerfile`, `services/fx-audit/Dockerfile`, `docker-compose.yml` | Nginx web image, distroless Go and Rust images, Python FX audit image, local stack |
@@ -430,6 +434,7 @@ The response contains the normalised `request`, the `classification` (category, 
 | `FX_AUDIT_URL` | `http://localhost:8083` | Python FX audit base URL |
 | `FREIGHT_QUOTES_URL` | `http://localhost:8084` | C# freight quotes base URL |
 | `IMPORT_COMPLIANCE_URL` | `http://localhost:8086` | Go import compliance base URL; `off` disables screening |
+| `SAVED_QUOTES_URL` | `http://localhost:8087` | Go saved-quotes base URL; `off` disables saved quotes through the gateway |
 | `UPSTREAM_TIMEOUT_MS` | `4000` | Timeout for each upstream call |
 | `CORS_ALLOWED_ORIGINS` | `*` | Comma-separated allowed origins |
 | `APP_VERSION` | `dev` | Version reported by `/healthz` and metrics |
@@ -442,7 +447,7 @@ Run and test locally (requires a Java 21 JDK and Gradle 8.11 or later):
 make gateway-test
 ```
 
-The service uses the JDK HTTP server and client with Gson for JSON, so it has no web framework dependency. Deployment: `services/landed-quote-gateway/Dockerfile` is a multi-stage build that runs the JUnit tests, installs the application and runs it on the Eclipse Temurin 21 JRE as UID 65532, with `--healthcheck` for `HEALTHCHECK`. The `landed-quote-gateway` Compose service publishes port 8085. `deploy/k8s/base` adds a ConfigMap, Deployment and Service for it, routes `/v1/landed-quote` on the Ingress to it, and its NetworkPolicy allows egress only to the five services it calls.
+The service uses the JDK HTTP server and client with Gson for JSON, so it has no web framework dependency. Deployment: `services/landed-quote-gateway/Dockerfile` is a multi-stage build that runs the JUnit tests, installs the application and runs it on the Eclipse Temurin 21 JRE as UID 65532, with `--healthcheck` for `HEALTHCHECK`. The `landed-quote-gateway` Compose service publishes port 8085. `deploy/k8s/base` adds a ConfigMap, Deployment and Service for it, routes `/v1/landed-quote` on the Ingress to it, and its NetworkPolicy allows egress only to the six services it calls.
 
 ## Import compliance (Go)
 
@@ -495,6 +500,57 @@ make compliance-test
 
 The service uses only the Go standard library. Deployment: `services/import-compliance/Dockerfile` builds a static binary into a distroless, non-root image with `healthcheck` for `HEALTHCHECK`. The `import-compliance` Compose service publishes port 8086. `deploy/k8s/base` adds a ConfigMap, Deployment, Service and NetworkPolicy for it.
 
+## Saved quotes (Go / PostgreSQL)
+
+The **Saved quotes** panel below the calculator stores named package estimates and notes. Shoppers can reopen a quote, edit its details, save the current calculation as a new revision, view the price difference between revisions, search, export to CSV and delete quotes. Opening a saved quote restores its inputs and recalculates the estimate using current rates.
+
+When the web app has a gateway configured, saved quotes pass through the Kotlin gateway to the Go `saved-quotes` service on port 8087, which stores them in PostgreSQL. On first save, the browser generates a random 256-bit private access key and keeps it in local storage. The database stores only the key's SHA-256 hash. Copy the key from **Private access key and other devices** to use the same workspace elsewhere; anyone with the key can access that workspace, and a lost key cannot be recovered.
+
+Static hosting such as GitHub Pages stores saved quotes in the browser instead. When a gateway is configured, users can switch between server storage and browser storage; the two collections are separate, and a server error never silently saves data elsewhere.
+
+Every private request requires `Authorization: Bearer <key>`, where the key is 64 lowercase hexadecimal characters (for example, generated with `openssl rand -hex 32`).
+
+| Endpoint                            | Behavior                                                                                                 |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `GET /v1/saved-quotes`              | List newest updates first; accepts `limit` (1–50, default 10), `cursor` and `q` (search names and notes) |
+| `POST /v1/saved-quotes`             | Create a quote; optional `Idempotency-Key` makes retries safe                                            |
+| `GET /v1/saved-quotes/{id}`         | Read one quote                                                                                           |
+| `PATCH /v1/saved-quotes/{id}`       | Change `name` or `notes`, or add a `snapshot` revision; requires the current `version`                   |
+| `DELETE /v1/saved-quotes/{id}`      | Delete a quote and its history; optional `?version=` prevents deleting a changed quote                   |
+| `GET /v1/saved-quotes/{id}/history` | List revisions, newest first                                                                             |
+
+The same paths are available on the gateway, and through the web container under `/gateway/v1/saved-quotes`. The service itself also exposes `/healthz`, `/readyz` and `/metrics`.
+
+```bash
+SAVED_KEY=$(openssl rand -hex 32)
+curl -X POST http://localhost:8085/v1/saved-quotes \
+  -H "Authorization: Bearer $SAVED_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: first-quote' \
+  -d @services/saved-quotes/examples/create.json
+
+curl -H "Authorization: Bearer $SAVED_KEY" \
+  'http://localhost:8085/v1/saved-quotes?limit=10&q=Christmas'
+```
+
+The estimate is a snapshot of the result displayed by the calculator when the user saved it; restoring a quote recalculates it. Edits and new revisions increment `version`, and a stale version returns HTTP 409. A workspace holds up to 100 quotes, and each quote holds up to 50 revisions.
+
+Run locally with Go 1.25 or later and PostgreSQL 17. The test database user must be allowed to create databases, because each integration test creates and drops an isolated database.
+
+```bash
+export DATABASE_URL='postgres://landedtt:landedtt@localhost:5432/landedtt?sslmode=disable'
+bash ./scripts/saved-quotes.sh migrate
+bash ./scripts/saved-quotes.sh serve
+# In another terminal:
+SAVED_QUOTES_TEST_DATABASE_URL="$DATABASE_URL" bash ./scripts/saved-quotes.sh test
+```
+
+Windows users can run `scripts\saved-quotes.bat` with `test`, `build`, `migrate` or `serve`. Without `SAVED_QUOTES_TEST_DATABASE_URL`, the database integration tests are skipped.
+
+The [embedded migrations](services/saved-quotes/migrations/) create the independent `saved_quotes` schema and record each version and checksum in `saved_quotes.schema_migrations`. They apply atomically under an advisory lock, and the service refuses to start if an applied migration has changed. `AUTO_MIGRATE=true` is the default locally and in Compose. Set `AUTO_MIGRATE=false` to require migrations to be run separately. `PORT` defaults to 8087; the helper scripts use `SAVED_QUOTES_PORT`.
+
+Compose runs the service only on the internal network. In Kubernetes, create the `landedtt-db` Secret with a `url` key containing the PostgreSQL URL before deploying. Each saved-quotes pod runs an init container that applies pending migrations, and the main container starts with `AUTO_MIGRATE=false`. Its NetworkPolicy allows requests only from the gateway and Prometheus and allows database connections on port 5432.
+
 ## Local development
 
 ```bash
@@ -523,7 +579,7 @@ docker compose down
 
 Override `WEB_PORT`, `RATE_ENGINE_PORT`, `TARIFF_MATCHER_PORT`, `FX_AUDIT_PORT`, `FREIGHT_QUOTES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` through the environment.
 
-The web image builds the Vite bundle and serves it from unprivileged Nginx, which reverse-proxies `/api/` to `RATE_ENGINE_UPSTREAM` (default `rate-engine:8081`) and `/gateway/v1/landed-quote` to `LANDED_QUOTE_GATEWAY_UPSTREAM` (default `landed-quote-gateway:8085`). Run `WEB_GATEWAY_URL=off docker compose up --build` to disable live gateway quotes in the web app. The rate engine image is a multi-stage build that produces a static binary on `distroless/static:nonroot`, runs as UID 65532 with a read-only filesystem, and uses the binary's `-healthcheck` flag for `HEALTHCHECK`.
+The web image builds the Vite bundle and serves it from unprivileged Nginx, which reverse-proxies `/api/` to `RATE_ENGINE_UPSTREAM` (default `rate-engine:8081`) and `/gateway/v1/landed-quote` and `/gateway/v1/saved-quotes` to `LANDED_QUOTE_GATEWAY_UPSTREAM` (default `landed-quote-gateway:8085`). Run `WEB_GATEWAY_URL=off docker compose up --build` to disable live gateway quotes in the web app. The rate engine image is a multi-stage build that produces a static binary on `distroless/static:nonroot`, runs as UID 65532 with a read-only filesystem, and uses the binary's `-healthcheck` flag for `HEALTHCHECK`.
 
 ## Kubernetes
 
@@ -546,7 +602,7 @@ make k8s-validate
 | `staging`    | `landedtt-staging` | 1 / 1                        | 1–2        | `staging.landedtt.example`                       |
 | `production` | `landedtt`         | 3 / 3                        | 3–8 / 3–10 | `landedtt.example`, `www.landedtt.example` (TLS) |
 
-Images are referenced as `ghcr.io/natalia-79/landedtt-web` and `ghcr.io/natalia-79/landedtt-rate-engine`; change the `images` entries in the overlays for your registry. The rate engine reads an optional `DATABASE_URL` from a Secret named `landedtt-db`.
+Images are referenced as `ghcr.io/natalia-79/landedtt-web` and `ghcr.io/natalia-79/landedtt-rate-engine`; change the `images` entries in the overlays for your registry. The rate engine reads an optional `DATABASE_URL` from a Secret named `landedtt-db`. The saved-quotes service requires this Secret.
 
 ## Database
 
@@ -579,6 +635,8 @@ psql "$DATABASE_URL" -f db/import_compliance.sql
 ```
 
 `db/import_compliance.sql` runs after the freight quotes schema. It adds `import_compliance_rulesets`, `import_compliance_rules`, `import_compliance_checks` and `import_compliance_check_items`, plus the `import_compliance_rule_catalog` view. It seeds the sample ruleset used by the import compliance service and can be re-run safely.
+
+Saved quotes use their own versioned migrations, applied by the [saved-quotes service](#saved-quotes-go--postgresql). They do not depend on the reference-data scripts above.
 
 ## Testing and validation
 
@@ -616,9 +674,10 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 - **freight-quotes**: `dotnet build`, `dotnet test` and CLI smoke test on .NET 8
 - **landed-quote-gateway**: Gradle build, JUnit tests and HTTP smoke test on Java 21
 - **import-compliance**: `gofmt` check, `go vet`, `go test -race`, build and CLI/HTTP smoke test
+- **saved-quotes**: `gofmt` check, `go vet`, `go test -race` with PostgreSQL 17, migration and HTTP smoke test
 - **tariffs**: dataset audit, tariff validation and benchmark, pytest
 - **database**: loads the schema, seed, classification reference data, FX audit schema, freight quotes schema and import compliance schema twice into PostgreSQL 17 and verifies quote history writes
-- **containers**: builds all seven images and smoke-tests the Compose stack through the Nginx proxy, the tariff matcher port, the FX audit port, the freight quotes port, the landed quote gateway port and the import compliance port
+- **containers**: builds all eight images and smoke-tests the Compose stack through the Nginx proxy, the tariff matcher port, the FX audit port, the freight quotes port, the landed quote gateway port and the import compliance port
 - **manifests**: builds each Kustomize overlay and validates it with kubeconform
 
 ## Make targets
@@ -641,6 +700,9 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 | `make freight-run`          | Start the freight quotes API on port 8084              |
 | `make compliance-test`      | Run the Go import compliance tests                     |
 | `make compliance-run`       | Start the import compliance API on port 8086           |
+| `make saved-test`           | Test the Go saved-quotes service                       |
+| `make saved-run`            | Start the saved-quotes API on port 8087                |
+| `make saved-migrate`        | Apply saved-quotes database migrations                 |
 | `make db-check`             | Load schema and seed twice into `DATABASE_URL`         |
 | `make docker-build`         | Build the web and rate engine images                   |
 | `make docker-up`            | Start the Compose stack                                |
@@ -661,6 +723,7 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 ├── services/freight-quotes/  C# / .NET freight forwarder quote and volumetric weight comparator
 ├── services/landed-quote-gateway/  Kotlin gateway aggregating the services into one landed quote
 ├── services/import-compliance/  Go import compliance screening for sample T&T licensing and restricted goods rules
+├── services/saved-quotes/    Go private saved quotes API and PostgreSQL migrations
 ├── tools/tariff-validator/   Python tariff validator, benchmark and tests
 ├── scripts/                  Dataset audit CLI, dev scripts, tariff-matcher, fx-audit, freight-quotes and import-compliance helpers
 ├── db/                       schema.sql, seed.sql, tariff_classification.sql, fx_audit.sql, freight_quotes.sql and import_compliance.sql
@@ -668,6 +731,6 @@ The Go calculator is checked against 225 quote sets produced by the browser engi
 ├── deploy/prometheus/        Prometheus scrape configuration for Compose
 ├── Dockerfile                Web image (Vite build + unprivileged Nginx)
 ├── nginx.conf                Nginx template with /api/ reverse proxy
-├── docker-compose.yml        web, rate-engine, tariff-matcher, fx-audit, freight-quotes, landed-quote-gateway, import-compliance, postgres, optional prometheus
+├── docker-compose.yml        web, rate-engine, tariff-matcher, fx-audit, freight-quotes, landed-quote-gateway, import-compliance, saved-quotes, postgres, optional prometheus
 └── .github/workflows/ci.yml  CI pipeline
 ```
