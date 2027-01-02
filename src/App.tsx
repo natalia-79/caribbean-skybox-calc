@@ -8,6 +8,8 @@ import { Footer } from './components/Footer'
 import { Header, type Section } from './components/Header'
 import { CompliancePanel, QuoteIndicator } from './components/QuoteStatus'
 import { ResultsList } from './components/ResultsList'
+import { SavedQuotes } from './components/SavedQuotes'
+import { restorableInputs, type SavedSnapshot } from './engine/savedQuotes'
 import { compareViaApi, type EngineSource } from './engine/api'
 import {
   getGatewayConfig,
@@ -209,6 +211,17 @@ export default function App() {
     document.getElementById('item-price')?.focus()
   }
 
+  function restoreSavedQuote(snapshot: SavedSnapshot) {
+    const restored = restorableInputs(snapshot)
+    setInputs(restored)
+    setTexts({ value: String(restored.itemValueUsd), weight: String(restored.weightLb) })
+    setItemDescription(snapshot.description)
+    setRemote(null)
+    setHelperResetKey((key) => key + 1)
+    setCopied(false)
+    navigate('calculator')
+  }
+
   async function copyLink() {
     const url = shareUrl(effectiveInputs)
     try {
@@ -284,6 +297,27 @@ export default function App() {
         </p>
 
         {liveGateway ? <CompliancePanel compliance={liveGateway.compliance} /> : null}
+
+        <SavedQuotes
+          snapshot={
+            ready
+              ? {
+                  inputs: effectiveInputs,
+                  description: itemDescription,
+                  estimate:
+                    winner && !winner.incomplete && winner.grandTotalTtd != null
+                      ? {
+                          courier_id: winner.courierId,
+                          courier_name: winner.officialName,
+                          total_ttd: winner.grandTotalTtd,
+                          source: engineSource,
+                        }
+                      : null,
+                }
+              : null
+          }
+          onRestore={restoreSavedQuote}
+        />
 
         <Directory />
         <CompareTable />

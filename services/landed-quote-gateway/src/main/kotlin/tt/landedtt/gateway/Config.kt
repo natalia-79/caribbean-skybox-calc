@@ -13,6 +13,7 @@ data class Config(
     val allowedOrigins: List<String> = listOf("*"),
     val version: String = "dev",
     val importComplianceUrl: String? = "http://localhost:8086",
+    val savedQuotesUrl: String? = "http://localhost:8087",
 ) {
     companion object {
         fun fromEnv(env: Map<String, String> = System.getenv()): Config {
@@ -29,6 +30,8 @@ data class Config(
                 .map { it.trim().trimEnd('/') }
                 .filter { it.isNotEmpty() }
             return Config(
+                savedQuotesUrl = if (env["SAVED_QUOTES_URL"]?.trim()?.equals("off", ignoreCase = true) == true) null
+                    else url("SAVED_QUOTES_URL", "http://localhost:8087"),
                 importComplianceUrl = if (env["IMPORT_COMPLIANCE_URL"]?.trim()?.equals("off", ignoreCase = true) == true) null
                     else url("IMPORT_COMPLIANCE_URL", "http://localhost:8086"),
                 port = port,

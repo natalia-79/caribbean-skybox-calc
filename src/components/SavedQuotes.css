@@ -1,0 +1,225 @@
+.saved-quotes {
+  margin-top: 2.5rem;
+  margin-bottom: 2.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.saved-heading,
+.saved-card-head,
+.saved-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+.saved-heading {
+  justify-content: space-between;
+  gap: 1rem;
+}
+.saved-heading h2 {
+  font-size: 1.75rem;
+  margin-bottom: 0.4rem;
+}
+.saved-heading p {
+  margin: 0;
+}
+.saved-content {
+  margin-top: 1.25rem;
+}
+.saved-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  gap: 0.85rem;
+  align-items: end;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.saved-quotes label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.saved-quotes input,
+.saved-quotes textarea,
+.saved-quotes select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 400;
+}
+.saved-quotes textarea {
+  resize: vertical;
+}
+.saved-form > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.saved-quotes .saved-button {
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.saved-quotes .saved-button:hover:not(:disabled) {
+  border-color: var(--teal);
+}
+.saved-quotes .saved-primary {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+.saved-quotes .saved-danger {
+  color: var(--red);
+}
+.saved-quotes .saved-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.saved-quotes :is(button, input, textarea, select, summary):focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+.saved-quotes .saved-storage {
+  max-width: 18rem;
+  margin-bottom: 0.5rem;
+}
+.saved-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: end;
+  margin: 1.25rem 0 1rem;
+}
+.saved-search label {
+  flex: 1 1 16rem;
+}
+.saved-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.saved-card,
+.saved-access {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  min-width: 0;
+}
+.saved-card-head {
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+}
+.saved-card-head > div:first-child {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.saved-card h3 {
+  font-size: 1.2rem;
+  margin-bottom: 0.4rem;
+}
+.saved-card p {
+  margin: 0.25rem 0;
+}
+.saved-price {
+  display: grid;
+  text-align: right;
+  color: var(--teal-dark);
+}
+.saved-price strong {
+  font-size: 1.2rem;
+}
+.saved-notes {
+  white-space: pre-wrap;
+}
+.saved-card .saved-meta {
+  margin: 0.75rem 0;
+  font-size: 0.85rem;
+}
+.saved-detail {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+.saved-card .saved-detail.saved-form {
+  padding: 0.85rem;
+}
+.saved-detail > .saved-actions {
+  margin-top: 0.65rem;
+}
+.saved-history {
+  padding-left: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.75rem;
+}
+.saved-history li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  font-size: 0.9rem;
+}
+.saved-error {
+  color: var(--red);
+}
+.saved-notice {
+  color: var(--good);
+  margin: 0.65rem 0 0;
+}
+.saved-notice:empty {
+  display: none;
+}
+.saved-access {
+  margin-top: 1.25rem;
+}
+.saved-access summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.saved-key {
+  display: grid;
+  gap: 0.65rem;
+  margin: 1rem 0;
+}
+.saved-quotes .saved-switch {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  margin-top: 1rem;
+}
+.saved-switch label {
+  width: 100%;
+}
+.saved-more {
+  margin-top: 1rem;
+}
+@media (max-width: 800px) {
+  .saved-form,
+  .saved-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .saved-price {
+    text-align: left;
+  }
+  .saved-search label {
+    flex-basis: 100%;
+  }
+}

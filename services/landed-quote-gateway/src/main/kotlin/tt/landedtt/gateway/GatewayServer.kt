@@ -25,6 +25,7 @@ class GatewayServer(
     private val upstreamPool: ExecutorService = Executors.newFixedThreadPool(16)
     private val server: HttpServer = HttpServer.create(InetSocketAddress(port), 64)
     private val service = QuoteService(cfg, client, upstreamPool)
+    private val savedQuotes = SavedQuotesProxy(cfg)
     private val started = Instant.now()
 
     private val requests = ConcurrentHashMap<String, AtomicLong>()
@@ -63,6 +64,17 @@ class GatewayServer(
                 exchange.sendResponseHeaders(204, -1)
                 return
             }
+            if (SavedQuotesProxy.matches(path) && method != "OPTIONS") {
+                val reply = savedQuotes.forward(exchange, method, path)
+                status = reply.status
+                if (status == 204) {
+                    exchange.responseHeaders.set("Cache-Control", "no-store")
+                    exchange.sendResponseHeaders(204, -1)
+                } else {
+                    respond(exchange, status, reply.body)
+                }
+                return
+            }
             status = when (path) {
                 "/healthz" -> ifAllowed(exchange, method, setOf("GET", "HEAD")) { health() }
                 "/readyz" -> ifAllowed(exchange, method, setOf("GET", "HEAD")) { ready() }
@@ -76,7 +88,7 @@ class GatewayServer(
             status = 500
             runCatching { respond(exchange, 500, QuoteService.error(500, "internal error", requestId).body) }
         } finally {
-            val route = if (path in ROUTES) path else "other"
+            val route = if (path in ROUTES) path else if (SavedQuotesProxy.matches(path)) SavedQuotesProxy.BASE else "other"
             requests.computeIfAbsent("$method $route $status") { AtomicLong() }.incrementAndGet()
             if (status >= 400) errors.incrementAndGet()
             durationSumMs.addAndGet((System.nanoTime() - start) / 1_000_000)
@@ -131,6 +143,9 @@ class GatewayServer(
         "endpoints" to listOf(
             "GET /healthz", "GET /readyz", "GET /metrics",
             "POST /v1/landed-quote",
+            "GET /v1/saved-quotes", "POST /v1/saved-quotes",
+            "GET /v1/saved-quotes/{id}", "PATCH /v1/saved-quotes/{id}", "DELETE /v1/saved-quotes/{id}",
+            "GET /v1/saved-quotes/{id}/history",
         ),
     ))
 
@@ -189,9 +204,9 @@ class GatewayServer(
         if ("*" !in allowed) exchange.responseHeaders.add("Vary", "Origin")
         if (value != null) {
             exchange.responseHeaders.set("Access-Control-Allow-Origin", value)
-            exchange.responseHeaders.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            exchange.responseHeaders.set("Access-Control-Allow-Headers", "Content-Type, Accept, X-Request-Id")
-            exchange.responseHeaders.set("Access-Control-Expose-Headers", "X-Request-Id")
+            exchange.responseHeaders.set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
+            exchange.responseHeaders.set("Access-Control-Allow-Headers", "Content-Type, Accept, X-Request-Id, Authorization, Idempotency-Key")
+            exchange.responseHeaders.set("Access-Control-Expose-Headers", "X-Request-Id, Location")
             exchange.responseHeaders.set("Access-Control-Max-Age", "600")
         }
     }
