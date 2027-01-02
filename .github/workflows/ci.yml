@@ -107,7 +107,6 @@ jobs:
           printf 'description,value_usd,weight_lb\nsneakers,80,2\n' > /tmp/manifest.csv
           ./target/release/tariff-matcher manifest /tmp/manifest.csv --format csv | grep -q 'Footwear / shoes'
 
-
   fx-audit:
     name: FX audit (Python)
     runs-on: ubuntu-latest
@@ -256,6 +255,50 @@ jobs:
           curl -fsS localhost:18086/healthz | grep -q '"ruleset_status":"sample"'
           curl -fsS -X POST localhost:18086/api/v1/compliance/check -H 'Content-Type: application/json'             -d '{"items":[{"description":"counterfeit handbag"}]}' | grep -q '"outcome":"prohibited"'
 
+  saved-quotes:
+    name: Saved quotes (Go / PostgreSQL)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/saved-quotes
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+      SAVED_QUOTES_TEST_DATABASE_URL: postgres://landedtt:landedtt@localhost:5432/landedtt?sslmode=disable
+      DATABASE_URL: postgres://landedtt:landedtt@localhost:5432/landedtt?sslmode=disable
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: services/saved-quotes/go.mod
+          cache-dependency-path: services/saved-quotes/go.sum
+
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test with PostgreSQL
+        run: go test -race -coverprofile=coverage.out ./...
+
+      - name: Migration and service smoke test
+        run: |
+          go build -trimpath -o /tmp/saved-quotes ./cmd/saved-quotes
+          /tmp/saved-quotes migrate
+          AUTO_MIGRATE=false PORT=18087 /tmp/saved-quotes serve &
+          service_pid=$!
+          trap 'kill "$service_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS localhost:18087/readyz; then break; fi
+            sleep 1
+          done
+          PORT=18087 /tmp/saved-quotes healthcheck
+
   tariffs:
     name: Tariff validation (Python)
     runs-on: ubuntu-latest
@@ -401,6 +444,17 @@ jobs:
           cache-from: type=gha,scope=import-compliance
           cache-to: type=gha,mode=max,scope=import-compliance
 
+      - name: Build saved quotes image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/saved-quotes/Dockerfile
+          push: false
+          load: true
+          tags: landedtt-saved-quotes:ci
+          cache-from: type=gha,scope=saved-quotes
+          cache-to: type=gha,mode=max,scope=saved-quotes
+
       - name: Build web image
         uses: docker/build-push-action@v6
         with:
@@ -444,6 +498,24 @@ jobs:
           curl -fsS -X POST localhost:8080/gateway/v1/landed-quote -H 'Content-Type: application/json' \
             -d '{"category":"custom","custom_duty_pct":5,"custom_opt_pct":7,"custom_vat_pct":12.5,"item_value_usd":20,"weight_lb":1,"include_breakdown":true,"include_compliance":true,"compliance_description":"tomato seeds","include_forwarders":false}' \
             | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["comparison"]["duty_pct"] == 5; assert d["comparison"]["ranked"][0]["lines"]; assert d["import_compliance"]["status"] == "ok"; assert d["import_compliance"]["outcome"] == "restricted"'
+          docker compose exec -T saved-quotes /saved-quotes healthcheck
+          saved_key=$(python3 -c 'import secrets; print(secrets.token_hex(32))')
+          saved_body='{"name":"CI saved quote","snapshot":{"inputs":{"itemValueUsd":80,"weightLb":2,"category":"Clothing / apparel","customDutyPct":20,"customOptPct":7,"customVatPct":12.5,"destination":"tobago","preAlerted":true,"fxRate":6.8},"estimate":null}}'
+          curl -fsS -X POST localhost:8080/gateway/v1/saved-quotes \
+            -H "Authorization: Bearer $saved_key" -H 'Content-Type: application/json' \
+            -H 'Idempotency-Key: ci-save-1' -d "$saved_body" > /tmp/saved-quote.json
+          saved_id=$(python3 -c 'import json; print(json.load(open("/tmp/saved-quote.json"))["id"])')
+          curl -fsS -H "Authorization: Bearer $saved_key" \
+            'localhost:8080/gateway/v1/saved-quotes?limit=5&q=CI' | grep -q 'CI saved quote'
+          curl -fsS -X PATCH "localhost:8085/v1/saved-quotes/$saved_id" \
+            -H "Authorization: Bearer $saved_key" -H 'Content-Type: application/json' \
+            -d '{"version":1,"name":"CI renamed quote"}' | grep -q 'CI renamed quote'
+          curl -fsS -H "Authorization: Bearer $saved_key" \
+            "localhost:8080/gateway/v1/saved-quotes/$saved_id/history" | grep -q '"revision":1'
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/gateway/v1/saved-quotes)" = "401"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X DELETE \
+            -H "Authorization: Bearer $saved_key" \
+            "localhost:8080/gateway/v1/saved-quotes/$saved_id?version=2")" = "204"
           docker compose down -v
 
   manifests:
@@ -478,4 +550,5 @@ jobs:
           bash -n scripts/freight-quotes.sh
           bash -n scripts/landed-quote-gateway.sh
           bash -n scripts/import-compliance.sh
+          bash -n scripts/saved-quotes.sh
           sh -n scripts/web-gateway-dns.sh

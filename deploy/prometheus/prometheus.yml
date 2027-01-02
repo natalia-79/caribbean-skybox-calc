@@ -14,3 +14,7 @@ scrape_configs:
     metrics_path: /metrics
     static_configs:
       - targets: ['import-compliance:8086']
+  - job_name: landedtt-saved-quotes
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['saved-quotes:8087']

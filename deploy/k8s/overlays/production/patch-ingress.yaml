@@ -21,6 +21,13 @@ spec:
                 name: landed-quote-gateway
                 port:
                   number: 8085
+          - path: /v1/saved-quotes
+            pathType: Prefix
+            backend:
+              service:
+                name: landed-quote-gateway
+                port:
+                  number: 8085
           - path: /
             pathType: Prefix
             backend:
@@ -33,6 +40,13 @@ spec:
         paths:
           - path: /v1/landed-quote
             pathType: Exact
+            backend:
+              service:
+                name: landed-quote-gateway
+                port:
+                  number: 8085
+          - path: /v1/saved-quotes
+            pathType: Prefix
             backend:
               service:
                 name: landed-quote-gateway

@@ -21,6 +21,13 @@ spec:
                 name: landed-quote-gateway
                 port:
                   number: 8085
+          - path: /v1/saved-quotes
+            pathType: Prefix
+            backend:
+              service:
+                name: landed-quote-gateway
+                port:
+                  number: 8085
           # The web container proxies /api/ to the rate engine service, so a
           # single backend keeps browser and API on the same origin.
           - path: /

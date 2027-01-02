@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: saved-quotes-config
+  labels:
+    app.kubernetes.io/name: saved-quotes
+    app.kubernetes.io/part-of: landedtt
+data:
+  PORT: '8087'
+  AUTO_MIGRATE: 'false'

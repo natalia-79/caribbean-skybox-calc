@@ -9,13 +9,14 @@ FX_DIR   := services/fx-audit
 FREIGHT_DIR := services/freight-quotes
 GATEWAY_DIR := services/landed-quote-gateway
 COMPLIANCE_DIR := services/import-compliance
+SAVED_DIR := services/saved-quotes
 GRADLE ?= gradle
 DOTNET  ?= dotnet
 PY      ?= python3
 KUSTOMIZE ?= $(shell command -v kustomize >/dev/null 2>&1 && echo kustomize || echo "kubectl kustomize")
 
 .PHONY: install dev test lint typecheck validate-data validate-tariffs build preview format \
-        go-test go-vet go-build go-run rust-test rust-build rust-run fx-test fx-run freight-test freight-run gateway-test gateway-run compliance-test compliance-run py-test db-check \
+        go-test go-vet go-build go-run rust-test rust-build rust-run fx-test fx-run freight-test freight-run gateway-test gateway-run compliance-test compliance-run saved-test saved-run saved-migrate py-test db-check \
         docker docker-build docker-up docker-down docker-logs \
         k8s-validate k8s-build k8s-apply-staging k8s-apply-production ci
 
@@ -26,7 +27,7 @@ install:
 dev:
 	./scripts/dev.sh
 
-test: go-test rust-test fx-test freight-test gateway-test compliance-test py-test
+test: go-test rust-test fx-test freight-test gateway-test compliance-test saved-test py-test
 	npm test
 
 lint: go-vet
@@ -96,6 +97,15 @@ compliance-test:
 compliance-run:
 	./scripts/import-compliance.sh serve
 
+saved-test:
+	bash ./scripts/saved-quotes.sh test
+
+saved-run:
+	bash ./scripts/saved-quotes.sh serve
+
+saved-migrate:
+	bash ./scripts/saved-quotes.sh migrate
+
 py-test:
 	cd tools/tariff-validator && $(PY) -m pytest -q
 
@@ -111,6 +121,7 @@ docker-build:
 	docker build -t landedtt-freight-quotes:local -f $(FREIGHT_DIR)/Dockerfile .
 	docker build -t landedtt-landed-quote-gateway:local -f $(GATEWAY_DIR)/Dockerfile .
 	docker build -t landedtt-import-compliance:local -f $(COMPLIANCE_DIR)/Dockerfile .
+	docker build -t landedtt-saved-quotes:local -f $(SAVED_DIR)/Dockerfile .
 
 docker: docker-build
 

@@ -23,6 +23,9 @@ resources:
   - import-compliance-configmap.yaml
   - import-compliance-deployment.yaml
   - import-compliance-service.yaml
+  - saved-quotes-configmap.yaml
+  - saved-quotes-deployment.yaml
+  - saved-quotes-service.yaml
   - web-deployment.yaml
   - web-service.yaml
   - ingress.yaml

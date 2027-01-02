@@ -270,6 +270,13 @@ spec:
       ports:
         - protocol: TCP
           port: 8086
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: saved-quotes
+      ports:
+        - protocol: TCP
+          port: 8087
 ---
 # Import compliance accepts traffic from web pods, the landed-quote gateway and Prometheus.
 # It is stateless and needs no egress beyond DNS (allowed for every pod above).
@@ -302,3 +309,40 @@ spec:
       ports:
         - protocol: TCP
           port: 8086
+---
+# Saved quotes accepts traffic from the landed-quote gateway and Prometheus, and may reach PostgreSQL.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: saved-quotes
+  labels:
+    app.kubernetes.io/name: saved-quotes
+    app.kubernetes.io/part-of: landedtt
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: saved-quotes
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: landed-quote-gateway
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 8087
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 169.254.169.254/32
+      ports:
+        - protocol: TCP
+          port: 5432
