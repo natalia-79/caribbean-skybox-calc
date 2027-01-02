@@ -265,6 +265,17 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
+          POSTGRES_USER: landedtt
+          POSTGRES_PASSWORD: landedtt
+          POSTGRES_DB: landedtt
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U landedtt -d landedtt"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
       SAVED_QUOTES_TEST_DATABASE_URL: postgres://landedtt:landedtt@localhost:5432/landedtt?sslmode=disable
       DATABASE_URL: postgres://landedtt:landedtt@localhost:5432/landedtt?sslmode=disable
     steps:
