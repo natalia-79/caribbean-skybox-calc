@@ -1,0 +1,19 @@
+{
+  "name": "Christmas shopping",
+  "notes": "Include gifts for the family in Tobago",
+  "snapshot": {
+    "inputs": {
+      "itemValueUsd": 80,
+      "weightLb": 2,
+      "category": "Clothing / apparel",
+      "customDutyPct": 20,
+      "customOptPct": 7,
+      "customVatPct": 12.5,
+      "destination": "tobago",
+      "preAlerted": true,
+      "fxRate": 6.7716
+    },
+    "estimate": null,
+    "description": "cotton shirt"
+  }
+}
